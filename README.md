@@ -10,9 +10,16 @@ The result is focused editor feedback through speech, sounds, and advanced
 Braille display support. Local Neovim on Windows and Neovim over SSH can use
 the same accessible workflow.
 
-[0.98.0 pre-release](https://github.com/helmsaccess/neovim-access-link/releases/tag/v0.98.0) —
-release notes: [English](docs/en/development/changelog.md#0980) or
-[German](docs/de/development/changelog.md#0980).
+## Download 1.0.0 Beta 1
+
+- [Download Neovim Access Link for NVDA](https://github.com/helmsaccess/neovim-access-link/releases/download/v1.0.0-beta.1/NeovimAccessLink-1.0.0-beta.1.nvda-addon)
+- [Download German and English documentation](https://github.com/helmsaccess/neovim-access-link/releases/download/v1.0.0-beta.1/neovim-access-link-1.0.0-beta.1-documentation.zip)
+
+Install the Neovim components from the add-on in NVDA.
+
+See the 1.0.0 Beta 1 changes in the
+[English changelog](docs/en/development/changelog.md#100-beta1---2026-12-01)
+or [German changelog](docs/de/development/changelog.md#100-beta1---2026-12-01).
 
 ## What it helps with
 
@@ -30,12 +37,13 @@ Supported workflows include:
   held speech or Braille views, and separate error, warning, and empty-result
   cues;
 - Neovim's command line and embedded terminal;
-- the built-in `:Tutor` on Neovim 0.12, including accessible exercise
-  assessments;
+- speech and Braille feedback for exercise assessments in the built-in
+  `:Tutor` on Neovim 0.12 and later;
 - the Lazy plugin manager, including its command bar, plugin row state, and
   conservative lifecycle feedback;
-- copying Visual selections or register 0 to Windows and sending Windows
-  clipboard text back to Neovim, locally and over SSH;
+- assignable NVDA commands for copying Visual selections or register 0 to
+  Windows and sending Windows clipboard text back to Neovim, locally and over
+  SSH;
 - configurable focus announcements with the current line, mode, and connection
   name; and
 - file management through the Neovim plugin Oil, including navigation, rename
@@ -43,11 +51,10 @@ Supported workflows include:
 
 ## LSP, completion, and linters
 
-Access Link does not replace or install language servers, completion plugins,
-or linters. Neovim and the configured tools perform the language operation;
-Access Link presents their results through Neovim's public LSP, completion, and
-diagnostic APIs. The same accessible path can therefore serve different
-languages and toolchains.
+Set up language servers, completion plugins, and linters in Neovim. Those
+tools perform the language operations. Access Link presents their results
+through Neovim's public LSP, completion, and diagnostic APIs, so it can work
+with different languages and toolchains.
 
 The guided reference workflow has been exercised with Pyright for Python LSP
 features and Ruff through `nvim-lint` for diagnostics. Automated contract tests
@@ -65,8 +72,8 @@ boundary and provides a tested Pyright and Ruff setup.
 
 Advanced Braille support includes a structured editor line instead of
 terminal-screen fragments, cursor routing in Normal, Insert, and command-line
-modes, routing to the insertion position after the final character, optional
-word and line editing with repeated routing presses, automatic cursor
+modes, routing past the final character in Insert and command-line modes,
+optional word and line editing with repeated routing presses, automatic cursor
 following on long lines in Braille cursor mode, and standard display
 navigation controls. The independent Braille exploration mode reads other
 lines without moving the real cursor and preserves its manually selected
@@ -97,41 +104,57 @@ support.
 
 This mixed workflow has been practically tested with multiple windows, tabs,
 split panes, local Neovim, remote Neovim, ordinary shell controls, and tmux.
-After a Neovim area has been associated with F12 and remembered for the current
-NVDA run, moving among the areas restores the matching editor context. The
-add-on does not guess from window titles, prompts, accounts, or terminal text.
+After a successful F12 pairing, Access Link remembers the matching terminal
+control for the current NVDA and Windows Terminal session. Moving among paired
+controls restores the matching editor context while Neovim is still running.
 
 ## Get started
 
-Install the current `.nvda-addon`, focus Windows Terminal, and press
-`NVDA+Alt+N` to enable the service. The gesture is available by default and
-remains reassignable in NVDA's Input Gestures dialog. Install or update the
-bundled Neovim components from the top-level `Neovim Access Link` menu in
-NVDA, start Neovim, and press F12 once in each Neovim terminal area you want
-to use.
+1. Install the `.nvda-addon` and restart NVDA.
+2. Close affected Neovim instances. In the NVDA menu, choose
+   `Neovim Access Link`, then `Install or update components...`. Select
+   the local computer or saved Linux connections and check the result for
+   each target.
+3. Start Neovim in Windows Terminal. If Access Link is off, press
+   `NVDA+Alt+N` to enable it. Wait for discovery, then press `F12` in
+   each Neovim terminal control you want to pair.
+
+`NVDA+Alt+N` is a toggle. You can reassign it in NVDA's Input Gestures dialog.
 
 The component dialog can leave an existing Neovim configuration unchanged,
 install a small starter configuration with Lazy and Oil, or copy the local
 Windows configuration to selected Linux connections with a backup on each
-target.
+target. The starter needs Git and GitHub access on its first Neovim start.
 
 Follow the [English Quick Guide](docs/en/manual/quick-guide.md) or
 [German Quick Guide](docs/de/manual/quick-guide.md) for the exact accessible
 steps.
 
-Windows users who want a current development build can download or clone the
-source, install Python 3.10 or newer, and double-click `build.cmd`. The launcher
-downloads pinned build dependencies into a temporary environment and puts
-the resulting `.nvda-addon` in `dist`; it does not change the system Python
-environment. An internet connection is required while dependencies are
-installed.
+## Build from source
+
+On a clean Windows checkout with a development build number, run `build.cmd`
+with Python 3 and Git Bash available. The build uses Pandoc 3.1.11.1 and
+pinned Python dependencies. It puts the add-on and documentation ZIP in
+`dist`. This Beta 1 checkout carries release metadata. To rehearse the
+release build on a clean Linux checkout, run
+`python3 tools/build_release.py --check`.
+
+See the [development setup](docs/en/development/getting-started.md) and
+[release build guide](docs/en/development/release-and-build.md) for
+prerequisites. The
+[component build guide](docs/en/development/component-installation.md#rootless-user-package)
+shows how to build the embedded Linux user archive separately from the
+repository root.
 
 ## Compatibility and status
 
-The confirmed reference environment uses Windows 11, NVDA 2026.1.x, Windows
-Terminal, local Windows Neovim 0.12.3, and Neovim 0.10.1 or 0.12.3 on Rocky
-Linux 10 over Windows OpenSSH. Local Neovim 0.10.1 remains covered by
-automated tests.
+The reference setup uses Windows 11, Windows Terminal, NVDA 2026.1 or later,
+and Neovim 0.10.1 or later. The full automated Windows guest suite used
+Windows 11 24H2, NVDA 2026.3.1, Windows Terminal 1.25.3131.0, and Neovim
+0.12.6. The minimum-version pairing was also tested with NVDA 2026.1.1 and
+Neovim 0.10.1. For remote sessions, use Windows OpenSSH and Python 3 on the
+Linux target. The remote path was confirmed with Neovim 0.10.1 and 0.12.3
+on Rocky Linux 10.2.
 
 Windows Terminal is currently the only supported terminal front end. Portable
 Windows layouts and `NVIM_APPNAME` are not supported. See
@@ -148,20 +171,22 @@ and remaining gaps.
 
 ## Documentation
 
-The installed add-on opens the localized Quick Guide, user manual, and
-developer documentation directly from NVDA's top-level `Neovim Access Link`
-menu. The same sources are available here:
+NVDA's top-level `Neovim Access Link` menu opens the localized Quick Guide,
+User Manual, Developer Documentation, and Guided Practical Tests. The
+documentation ZIP contains those four documents in both languages.
 
 - [English user manual](docs/en/manual/README.md)
 - [German user manual](docs/de/manual/README.md)
 - [Developer overview](docs/en/development/overview.md)
 - [Complete developer documentation](docs/en/development/README.md)
+- [Guided practical tests](docs/en/development/human-testing.md)
 
 ## Contributing, security, and license
 
 Bug reports, practical testing, documentation improvements, and focused code
-reviews are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) before submitting
-changes and [SECURITY.md](SECURITY.md) for private security reports.
+reviews are welcome. Submit changes to `main` through a GitHub pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the review workflow and
+[SECURITY.md](SECURITY.md) for private security reports.
 
 Neovim Access Link is licensed under `GPL-2.0-only`. See
 [LICENSE](LICENSE). Contributors additionally grant the project maintainer the

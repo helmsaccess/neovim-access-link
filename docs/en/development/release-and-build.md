@@ -6,31 +6,49 @@
 version data. It contains:
 
 - internal add-on identifier and visible product name;
-- author, numeric product version, and manifest update channel;
+- author, numeric manifest version, optional pre-release identifier, and update channel;
 - branch-local development build number;
-- comparison version last published in the NVDA Add-on Store;
 - minimum and last-tested NVDA versions;
 - project URL, default help file, and English manifest changelog.
+- source URL, license identifier, and license URL for the NVDA Add-on Store.
 
 `store_version()` returns only `MAJOR.MINOR.PATCH` for the manifest and NVDA
-Add-on Store. For development states, `artifact_version()` adds `-dev.N` and,
+Add-on Store. `release_version()` adds an optional identifier such as
+`-beta.1` for the tag, release title, and release filenames. For development states,
+`artifact_version()` adds `-dev.N` and,
 when available, branch and commit metadata for filenames, diagnostic reports,
 and bundled components. The installed manifest is generated from these values
 and the matching changelog sections during the build and is not maintained
 separately. The German localization manifest receives the same sections from
-the German changelog. For a release, `manifest_changelog()` combines every
-version section after `manifest_changelog_base_version` through the current
-version. The Store manifest therefore describes the exact upgrade from the
-last version published there; update the base after an actual Store
-publication when preparing the next release.
+the German changelog. For releases, the two manifests use only
+the new changelog entry. GitHub Actions compares its predecessor in both
+changelogs with the latest published GitHub release. The comparison uses the
+publication time, includes pre-releases, and excludes drafts.
 
-Development states collect completed changes under `Unveröffentlicht` and
-`Unreleased`; their manifests use that section. When a release is set, those
-entries are curated into the new German and English version sections. Each
-section describes only changes since the immediately preceding published
-version, after which the unreleased sections remain empty for the next
-development line. The build selects the section but never edits a changelog
-source.
+The Store does not accept a pre-release suffix as its version. If a beta uses
+numeric version `1.0.0` in the Store, later Store builds need a new numeric
+version even if their GitHub tags and channels differ.
+
+## Version and changelog policy
+
+Use [SemVer](https://semver.org/spec/v2.0.0.html) for product versions. PATCH
+covers compatible fixes and MINOR covers compatible features and
+deprecations. From 1.0.0, MAJOR covers breaks in promised compatibility,
+including supported platforms, durable settings and the protocol between
+separately upgradable components. Before 1.0.0, use MINOR for deliberate
+compatibility breaks and explain them in the release notes. Define the
+supported versions and upgrade behavior before approving 1.0.0.
+
+The user approves the product version and channel. Reserve a unique numeric
+version across channels and check Git tags, GitHub releases and NVDA Store
+entries before release. [NVDA Store version and channel rules](https://github.com/nvaccess/addon-datastore/blob/master/docs/design/jsonMetadata.md)
+
+Record notable changes in both changelogs under `Unveröffentlicht` and
+`Unreleased` in the same change. Explain their effects and group entries
+where useful under Added, Changed, Deprecated, Removed, Fixed and Security.
+For a release, curate the changes since the last published GitHub release under `## [<release_version>] - YYYY-MM-DD`, link the version to its tag and reset
+both unreleased sections. An empty unreleased section produces a localized
+placeholder in development manifests. [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## Development states
 
@@ -45,12 +63,12 @@ from branch name or prior history.
 
 ## Validation and build
 
-Before a distributable build, validate the final worktree:
+Development uses the local Windows checkout. Linux also covers Unix sockets,
+PTYs, and SSH targets. Tests and documentation validation use disposable output:
 
 ```bash
 python3 tools/run_tests.py all
-python3 tools/build_nvda_addon.py
-tools/build_documentation.sh
+bash tools/build_documentation.sh --test-only
 ```
 
 `all` runs safe, SSH, and socket phases sequentially; the environment must
@@ -58,65 +76,89 @@ permit listeners and disposable Neovim processes. In restricted environments,
 run `all-safe`, `ssh`, and `socket` separately as described by the [test
 strategy](testing.md).
 
-The add-on build validates the manifest, eight installed localized HTML
+The build follows the official NVDA AddonTemplate with `sconstruct`, separate
+templates for the base and translated manifests, the `pot` target, and gettext
+catalogs under `nvda-addon/addon/locale/`. Running `python -m SCons` directly
+creates a test archive under `build/scons/` with the HTML files in the checkout.
+`build.cmd` and the Linux release builder give SCons freshly rendered
+documentation and keep their intermediate files isolated.
+[NVDA AddonTemplate](https://github.com/nvdaaddons/AddonTemplate/tree/30318eae085fa81fe3a39045956c7a0516a0f981)
+
+Package tests build the add-on in their temporary test directory and validate
+the manifest, eight installed localized HTML
 documents, bundled components, dependencies, and archive contents. The
 manifest contract follows the official NVDA AddonTemplate field set: every
 applicable field must be a trimmed scalar; unknown, empty, or malformed
 metadata, missing default English help, and incomplete localization manifests
 stop the build. A field may be omitted only when it is genuinely inapplicable
-to the project. The
-documentation build synchronizes executable examples,
+to the project. The temporary documentation check synchronizes executable examples,
 checks Markdown and HTML links, German/English structure, and each output's
 language, title, and description, and creates eight HTML documents.
-It copies the same results under neutral names in
-`nvda-addon/addon/doc/de` and `doc/en`; CI rejects stale copies.
+Those files are deleted afterwards; CI does not publish or refresh end-user
+artifacts.
 
-`build.cmd` is an additional parameterless convenience path for Windows users
-who want to build the current development state from a source download. It
-requires Python 3.10 or newer and an internet connection, installs the
-pinned build dependencies only in a temporary Python environment, and writes
-the `.nvda-addon` to `dist`. It does not replace or alter the validated
-developer and CI process above.
+Build development artifacts with parameterless `build.cmd` from a clean
+local Windows branch with a development build number. The build uses Python 3,
+Git Bash, and an Internet connection for the pinned Python dependencies.
+Provide Git Bash via `PATH`, the default Git for Windows installation, or
+`NAL_GIT_BASH`. The build uses an installed Pandoc 3.1.11.1 or
+downloads the official Windows 3.1.11.1 binary temporarily and verifies its
+SHA-256.
 
-## Release preparation
+The Windows development build and Linux release build render all eight HTML
+documents and package them through the same isolated core. They verify the
+branch, commit, and cleanliness of tracked files before and after the build.
+The add-on and documentation ZIP reach `dist` after these checks pass and
+their names match. Use `git fetch origin` to compare with an existing repository.
 
-An approved version requires one coherent state containing:
+## Linux release build and GitHub workflow
 
-1. product version, manifest update channel,
-   `manifest_changelog_base_version`, and `development_build = None` in
-   `buildVars.py`;
-2. current release and changelog links in `README.md` plus German and English
-   version sections curated from the unreleased entries and containing every
-   change since the immediately preceding published release;
-3. current status, compatible metadata, and complete German/English
-   documentation;
-4. successful full tests and freshly built artifacts;
-5. one commit and an annotated or lightweight `vMAJOR.MINOR.PATCH` tag on that
-   exact commit.
+The release workflow rehearses the Linux build on pull requests preparing
+new release metadata and notes. The PR job has read-only repository access. It renders all
+eight HTML files and packages both assets with the same checksum-verified
+Pandoc and pinned Python dependencies as the normal release build. The run
+retains a candidate artifact for review. A clean Linux checkout can rehearse
+the same build with `python3 tools/build_release.py --check`.
 
-Push, tag, and GitHub publication require explicit approval. Before tagging,
-verify that the worktree, version, README links, and artifact names agree.
+1. Set the approved version, pre-release identifier, channel, and `development_build = None` in `buildVars.py`. Use the supported
+   minimum NVDA API and the last API actually verified. Update both direct README download links
+   to the versioned assets. Prepare both changelogs and `.github/release-notes/<version>.md` in the same PR.
+2. Review the build, both manifests, documentation and evidence for the
+   applicable install and upgrade paths. Merge after approval and passing
+   checks. Confirm the resulting GitHub `main` commit.
+3. After separate approval, create and push an annotated `v<version>` tag on
+   that commit. For this beta the tag is `v1.0.0-beta.1`. A new tag starts
+   the workflow. It requires the exact source version and clean tagged
+   checkout, and verifies that the commit is reachable from GitHub `main`.
+4. The workflow builds the two release assets from that commit. A separate
+   write-enabled job stages them in a draft for the existing tag and checks
+   their names and SHA-256 against GitHub's uploaded asset digests. A beta or
+   dev draft is marked as a pre-release and stays out of Latest. A retry can
+   reuse a matching draft and upload missing files. An existing public
+   release, mismatched notes or asset, or unexpected file stops the job.
+5. Review the draft, its notes, compatibility and verification limits, and
+   the run's checksums. Publish the draft only after separate authorization.
+   After publication, verify the release and the direct README download links.
 
-## Stop conditions
-
-Stop before tagging or publication when tests or builds fail, the worktree
-contains unexpected changes, version and links disagree, an artifact was not
-built from the tagged revision, or a required practical check remains open. Do
-not silently move an existing tag. After the user's decision, a correction
-gets a new product version or an explicitly rebuilt tag that has not been
-published.
+A local, parameterless `python3 tools/build_release.py` remains available on
+clean Linux `main` for approved release metadata. It builds files in `dist`.
+Both build modes verify the checkout before and after packaging.
 
 ## GitHub and Add-on Store
 
-A GitHub pre-release is created from the authorized tag, uses an English
-release description, and contains exactly the two assets listed below. Verify
-the tag target, pre-release flag, asset names, and downloads on GitHub after
-publication.
+Use the previous release's English format with Highlights, Compatibility
+and verification, Documentation, and Assets. Link documentation at the
+release tag. Publish package corrections under a new version.
+[GitHub release drafts and immutability](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
-Submission to the NVDA Add-on Store is a separate operation in the add-on
-datastore. It points to an already published, immutable revision and follows
-the datastore's current submission checks. Do not replace its tag or assets
-after a store submission; publish a new product version for a correction.
+GitHub release immutability applies to future publications. A complete
+release can still be deleted. Its tag name stays reserved afterward.
+
+The maintainer submits to the Store manually using the verified published
+add-on's direct HTTPS URL and SHA-256. GitHub release notes and manifest
+changelogs always cover the previous GitHub release, even if the Store skipped
+versions. Experimental NVDA API versions require the beta or dev channel.
+[NVDA Store submission guide](https://github.com/nvaccess/addon-datastore/blob/master/docs/submitters/submissionGuide.md)
 
 ## Publication artifacts
 

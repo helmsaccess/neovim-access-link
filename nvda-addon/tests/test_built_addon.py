@@ -23,11 +23,11 @@ from tools.build_nvda_addon import (
     LOCALIZED_MANIFEST_FIELDS,
     NVDA_TEMPLATE_MANIFEST_FIELDS,
     build,
-    find_msgpack_license,
     validate_localized_manifest,
     validate_manifest,
     write_manifest,
 )
+from tools.build_user_package import find_msgpack_license
 from tools import build_user_package
 import buildVars
 
@@ -143,11 +143,11 @@ class BuiltAddonTests(unittest.TestCase):
 
     def test_msgpack_license_is_found_in_flat_distribution_layout(self) -> None:
         root = pathlib.Path(self.temporary.name)
-        expected = root / "msgpack-1.1.1.dist-info" / "COPYING"
+        expected = root / "msgpack-1.1.2.dist-info" / "COPYING"
         expected.parent.mkdir()
         expected.write_text("license", encoding="utf-8")
         distribution = types.SimpleNamespace(
-            version="1.1.1",
+            version="1.1.2",
             locate_file=lambda relative: root / relative,
         )
 
@@ -155,11 +155,11 @@ class BuiltAddonTests(unittest.TestCase):
 
     def test_msgpack_license_is_found_in_wheel_distribution_layout(self) -> None:
         root = pathlib.Path(self.temporary.name)
-        expected = root / "msgpack-1.1.1.dist-info" / "licenses" / "COPYING"
+        expected = root / "msgpack-1.1.2.dist-info" / "licenses" / "COPYING"
         expected.parent.mkdir(parents=True)
         expected.write_text("license", encoding="utf-8")
         distribution = types.SimpleNamespace(
-            version="1.1.1",
+            version="1.1.2",
             locate_file=lambda relative: root / relative,
         )
 
@@ -168,7 +168,7 @@ class BuiltAddonTests(unittest.TestCase):
     def test_msgpack_license_requires_one_supported_distribution_layout(self) -> None:
         root = pathlib.Path(self.temporary.name)
         distribution = types.SimpleNamespace(
-            version="1.1.1",
+            version="1.1.2",
             locate_file=lambda relative: root / relative,
         )
 
@@ -223,12 +223,20 @@ class BuiltAddonTests(unittest.TestCase):
     def _buildUserPackage(self) -> pathlib.Path:
         return build_user_package.build(pathlib.Path(self.temporary.name) / "artifacts")
 
-    def test_linux_user_package_is_reproducible(self) -> None:
-        root = pathlib.Path(self.temporary.name)
-        first = build_user_package.build(root / "first")
-        second = build_user_package.build(root / "second")
-
-        self.assertEqual(first.read_bytes(), second.read_bytes())
+    def test_linux_user_package_cli_reproduces_embedded_archive(self) -> None:
+        checkout = pathlib.Path(__file__).resolve().parents[2]
+        output = pathlib.Path(self.temporary.name) / "standalone user package"
+        subprocess.run(
+            [sys.executable, "tools/build_user_package.py", "--output-directory", str(output)],
+            cwd=checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        standalone, = output.glob("*.tar.gz")
+        self.assertIn(buildVars.artifact_version(), standalone.name)
+        embedded = self.extract_path / "globalPlugins" / buildVars.addon_info["name"] / "resources" / "server-user.tar.gz"
+        self.assertEqual(embedded.read_bytes(), standalone.read_bytes())
 
     def _install_mocks(self) -> None:
         addon_handler = types.ModuleType("addonHandler")
@@ -1140,18 +1148,60 @@ class BuiltAddonTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, expected):
                     validate_manifest(root / "manifest.ini")
 
-    def test_release_manifest_changelog_covers_store_updates_since_0_96_0(self) -> None:
+    def test_release_manifest_changelog_covers_only_the_current_github_release(self) -> None:
         with (
             mock.patch.object(buildVars, "product_version", "0.98.0"),
+            mock.patch.object(buildVars, "release_prerelease", None),
             mock.patch.object(buildVars, "development_build", None),
         ):
             self.assertIn(buildVars.store_version(), buildVars.manifest_changelog())
-            self.assertIn("0.97.0", buildVars.manifest_changelog())
+            self.assertNotIn("0.97.0\n\n", buildVars.manifest_changelog())
             self.assertNotIn("0.96.0", buildVars.manifest_changelog())
             self.assertIn("NVDA+Alt+N", buildVars.changelog())
             self.assertNotIn("HTTPS project URL", buildVars.changelog())
-            self.assertIn("HTTPS project URL", buildVars.manifest_changelog())
-            self.assertIn("HTTPS-Projektadresse", buildVars.manifest_changelog("de"))
+            self.assertNotIn("HTTPS project URL", buildVars.manifest_changelog())
+            self.assertNotIn("HTTPS-Projektadresse", buildVars.manifest_changelog("de"))
+
+    def test_manifest_accepts_dated_release_headings_and_empty_development_sections(self) -> None:
+        root = pathlib.Path(self.temporary.name) / "versioned-changelogs"
+        for language, heading in (("en", "Unreleased"), ("de", "Unveröffentlicht")):
+            path = root / "docs" / language / "development" / "changelog.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                f"# Changelog\n\n## {heading}\n\n"
+                f"## [5.4.0-beta.1] - 2026-11-26\n\n- Final {language}\n\n"
+                "## 0.100.0 (Beta)\n\n- Preview\n\n"
+                "## 0.98.0\n\n- Earlier release\n\n"
+                "[5.4.0-beta.1]: https://example.invalid/releases/tag/v5.4.0-beta.1\n",
+                encoding="utf-8",
+            )
+        with (
+            mock.patch.object(buildVars, "_ROOT", root),
+            mock.patch.object(buildVars, "product_version", "5.4.0"),
+            mock.patch.object(buildVars, "release_prerelease", "beta.1"),
+            mock.patch.object(buildVars, "release_channel", "beta"),
+        ):
+            with mock.patch.object(buildVars, "development_build", 1):
+                self.assertEqual(buildVars.manifest()["changelog"], "No unreleased changes listed.")
+                self.assertEqual(
+                    buildVars.manifest_changelog("de"), "Keine unveröffentlichten Änderungen aufgeführt."
+                )
+            with mock.patch.object(buildVars, "development_build", None):
+                for language in ("en", "de"):
+                    self.assertEqual(buildVars.changelog(language), f"- Final {language}")
+                    self.assertEqual(
+                        buildVars.manifest_changelog(language),
+                        f"5.4.0-beta.1\n\n- Final {language}",
+                    )
+            self.assertEqual(buildVars._changelog_section("en", "0.98.0"), "- Earlier release")
+            self.assertEqual(buildVars.previous_changelog_version("en"), "0.100.0")
+            self.assertEqual(buildVars.previous_changelog_version("de"), "0.100.0")
+
+    def test_product_version_requires_canonical_numeric_semver(self) -> None:
+        for version in ("05.4.0", "5.04.0", "5.4.01", "５.４.０", "5.4", "5.4.0-beta.1"):
+            with self.subTest(version=version), mock.patch.object(buildVars, "product_version", version):
+                with self.assertRaisesRegex(ValueError, "invalid product version"):
+                    buildVars.manifest()
 
     def test_localized_manifest_validator_rejects_incomplete_or_extra_fields(self) -> None:
         path = pathlib.Path(self.temporary.name) / "localized-manifest.ini"
@@ -4137,7 +4187,8 @@ class BuiltAddonTests(unittest.TestCase):
         with mock.patch.object(buildVars, "development_build", 1):
             self.assertNotEqual(buildVars.store_version(), buildVars.artifact_version())
         with mock.patch.object(buildVars, "development_build", None):
-            self.assertEqual(buildVars.store_version(), buildVars.artifact_version())
+            self.assertEqual(buildVars.release_version(), buildVars.artifact_version())
+            self.assertEqual(buildVars.store_version(), buildVars.manifest()["version"])
 
     def test_linux_package_rejects_mismatched_claim_gestures(self) -> None:
         config_path = pathlib.Path(self.temporary.name) / "bad-linux-components.json"
@@ -4225,6 +4276,7 @@ class BuiltAddonTests(unittest.TestCase):
             resource = "globalPlugins/NeovimAccessLink/resources/"
             config_bytes = archive.read(resource + "linux-components.json")
             package_bytes = archive.read(resource + "server-user.tar.gz")
+            vendor_license = archive.read("globalPlugins/NeovimAccessLink/vendor/MSGPACK-LICENSE.txt")
             addon_names = archive.namelist()
         self.assertIn(resource + "neovim-plugin/plugin/nvim_nvda.lua", addon_names)
         self.assertIn(resource + "neovim-plugin/lua/nvim_nvda/session.lua", addon_names)
@@ -4256,6 +4308,10 @@ class BuiltAddonTests(unittest.TestCase):
                 member for member in regular_members if member.name.endswith("/install.py")
             )
             self.assertEqual(0o755, bridge_member.mode)
+            with zipfile.ZipFile(io.BytesIO(package.extractfile(bridge_member).read())) as bundle:
+                self.assertEqual(vendor_license, bundle.read("MSGPACK-LICENSE.txt"))
+                self.assertIn(b"Apache License 2.0", bundle.read("THIRD_PARTY_NOTICES.txt"))
+                self.assertNotIn(b"\r\n", bundle.read("msgpack/fallback.py"))
             self.assertEqual(0o755, installer_member.mode)
             self.assertTrue(all(member.uid == member.gid == 0 for member in package.getmembers()))
             self.assertTrue(all(member.mtime == 0 for member in package.getmembers()))
@@ -4291,6 +4347,19 @@ class BuiltAddonTests(unittest.TestCase):
         )
         self.assertEqual(config_bytes, installed_config.read_bytes())
         self.assertEqual(config_bytes, installed_plugin_config.read_bytes())
+        installed_bridge = prefix / "bin" / "nvim-nvda-bridge"
+        bridge_command = [sys.executable, "-I"] if os.name == "nt" else []
+        bridge_help = subprocess.run(
+            [*bridge_command, str(installed_bridge), "--help"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn("--session", bridge_help.stdout)
+        self.assertEqual(
+            (self.extract_path / resource / "starter-init.lua").read_bytes(),
+            (source / "config" / "starter-init.lua").read_bytes(),
+        )
         config_home = pathlib.Path(self.temporary.name) / "linux-config"
         nvim_config = config_home / "nvim"
         nvim_config.mkdir(parents=True)
@@ -13301,6 +13370,24 @@ class BuiltAddonTests(unittest.TestCase):
             )
         self.assertEqual(["ä", "x"], self.spelled)
         plugin.terminate()
+
+    def test_braille_regions_use_current_nvda_modules_when_available(self) -> None:
+        import braille
+
+        class Region(braille.Region):
+            pass
+
+        class TextInfoRegion(Region):
+            pass
+
+        with mock.patch.dict(sys.modules, {
+            "braille.regions.base": types.SimpleNamespace(Region=Region),
+            "braille.regions.textInfo": types.SimpleNamespace(TextInfoRegion=TextInfoRegion),
+        }):
+            from globalPlugins.NeovimAccessLink import nvda_braille
+
+            self.assertIs(nvda_braille.DeveloperContextMessageRegion.__base__, Region)
+            self.assertIs(nvda_braille.StructuredLineRegion.__base__, TextInfoRegion)
 
     def test_structured_braille_region_preserves_indent_cursor_and_selection(self) -> None:
         from globalPlugins.NeovimAccessLink import GlobalPlugin

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import importlib.metadata
 import json
@@ -19,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import buildVars
+import buildVars  # noqa: E402
 
 COMPONENT_CONFIG = ROOT / "neovim-plugin" / "config" / "linux-components.json"
 
@@ -54,42 +55,80 @@ def linux_component_config() -> dict:
         raise RuntimeError("invalid or inconsistent Linux component configuration")
     return value
 
-def project_version() -> str:
-    return buildVars.artifact_version()
-
-
 def copy_python_package(source: pathlib.Path, destination: pathlib.Path) -> None:
     shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
 
-def copy_portable_python_package(source: pathlib.Path, destination: pathlib.Path) -> None:
-    destination.mkdir()
+def find_msgpack_license(distribution: importlib.metadata.Distribution) -> pathlib.Path:
+    directory = pathlib.Path(f"msgpack-{distribution.version}.dist-info")
+    candidates = (
+        pathlib.Path(distribution.locate_file(directory / "COPYING")),
+        pathlib.Path(distribution.locate_file(directory / "licenses" / "COPYING")),
+    )
+    existing = tuple(path for path in candidates if path.is_file())
+    if len(existing) != 1:
+        raise RuntimeError(
+            "expected exactly one msgpack COPYING file in a supported distribution layout, "
+            f"found {existing!r}"
+        )
+    return existing[0]
+
+
+def bundle_msgpack(destination: pathlib.Path) -> None:
+    distribution = importlib.metadata.distribution("msgpack")
+    if distribution.version != "1.1.2":
+        raise RuntimeError(f"msgpack 1.1.2 required, found {distribution.version}")
+    source = pathlib.Path(distribution.locate_file("msgpack"))
+    modules = destination / "msgpack"
+    modules.mkdir(parents=True)
     for module in sorted(source.glob("*.py")):
-        shutil.copy2(module, destination / module.name)
+        (modules / module.name).write_bytes(module.read_bytes().replace(b"\r\n", b"\n"))
+    license_text = find_msgpack_license(distribution).read_bytes()
+    (destination / "MSGPACK-LICENSE.txt").write_bytes(license_text.replace(b"\r\n", b"\n"))
+    (destination / "THIRD_PARTY_NOTICES.txt").write_text(
+        "msgpack-python 1.1.2, Apache License 2.0, https://msgpack.org/\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
 
-def create_portable_zipapp(source: pathlib.Path, destination: pathlib.Path) -> None:
-    with destination.open("wb") as stream:
-        stream.write(b"#!/usr/bin/env python3\n")
-    with zipfile.ZipFile(
-        destination,
-        "a",
-        compression=zipfile.ZIP_DEFLATED,
-        compresslevel=9,
-    ) as archive:
-        for module in sorted(path for path in source.rglob("*") if path.is_file()):
-            relative = module.relative_to(source).as_posix()
-            info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
+def copy_neovim_components(plugin: pathlib.Path, config: pathlib.Path) -> None:
+    """Stage the same Neovim plugin and configuration for either package."""
+    shutil.copytree(
+        ROOT / "neovim-plugin",
+        plugin,
+        ignore=shutil.ignore_patterns("tests", "__pycache__", "*.pyc"),
+    )
+    config.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(COMPONENT_CONFIG, config / COMPONENT_CONFIG.name)
+    shutil.copy2(ROOT / "examples" / "neovim-starter" / "init.lua", config / "starter-init.lua")
+
+
+def write_portable_zip(
+    source: pathlib.Path,
+    destination: pathlib.Path,
+    *,
+    executable: bool = False,
+) -> None:
+    """Write a reproducible ZIP, optionally prefixed for execution as a Python zipapp."""
+    mode = "w"
+    if executable:
+        destination.write_bytes(b"#!/usr/bin/env python3\n")
+        mode = "a"
+    with zipfile.ZipFile(destination, mode, compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(path for path in source.rglob("*") if path.is_file()):
+            name = path.relative_to(source).as_posix()
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, module.read_bytes(), compresslevel=9)
+            archive.writestr(info, path.read_bytes(), compresslevel=9)
 
 
-def build(output_directory: pathlib.Path | None = None) -> pathlib.Path:
-    version = project_version()
+def build(output_directory: pathlib.Path, *, artifact_version: str | None = None) -> pathlib.Path:
+    version = artifact_version if artifact_version is not None else buildVars.artifact_version()
     linux_component_config()
-    output_root = ROOT / "dist" if output_directory is None else pathlib.Path(output_directory)
+    output_root = pathlib.Path(output_directory)
     output = output_root / f"{buildVars.product_slug()}-{version}-user.tar.gz"
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
@@ -108,27 +147,18 @@ def build(output_directory: pathlib.Path | None = None) -> pathlib.Path:
             ROOT / "protocol" / "python" / "nvim_nvda_protocol",
             application / "nvim_nvda_protocol",
         )
-        msgpack = importlib.metadata.distribution("msgpack")
-        if msgpack.version != "1.1.1":
-            raise RuntimeError(f"msgpack 1.1.1 required, found {msgpack.version}")
-        copy_portable_python_package(
-            pathlib.Path(msgpack.locate_file("msgpack")),
-            application / "msgpack",
-        )
+        bundle_msgpack(application)
         (application / "__main__.py").write_text(
             "from nvim_nvda_bridge.__main__ import main\nraise SystemExit(main())\n",
             encoding="utf-8",
+            newline="\n",
         )
         bridge = package / "bin" / "nvim-nvda-bridge"
         bridge.parent.mkdir(parents=True)
-        create_portable_zipapp(application, bridge)
+        write_portable_zip(application, bridge, executable=True)
         bridge.chmod(0o755)
         plugin = package / "share" / "nvim" / "site" / "pack" / "nvim-nvda" / "start" / "nvim-nvda"
-        shutil.copytree(ROOT / "neovim-plugin", plugin, ignore=shutil.ignore_patterns("tests"))
-        config = package / "config"
-        config.mkdir()
-        shutil.copy2(COMPONENT_CONFIG, config / COMPONENT_CONFIG.name)
-        shutil.copy2(ROOT / "examples" / "neovim-starter" / "init.lua", config / "starter-init.lua")
+        copy_neovim_components(plugin, package / "config")
         shutil.copy2(ROOT / "packaging" / "install_user.py", package / "install.py")
         shutil.copy2(
             ROOT / "nvda-addon" / "core" / "nvim_nvda_core" / "starter_config.py",
@@ -149,5 +179,13 @@ def build(output_directory: pathlib.Path | None = None) -> pathlib.Path:
     return output
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-directory", type=pathlib.Path, required=True)
+    arguments = parser.parse_args()
+    result = build(arguments.output_directory)
+    print(f"built {result} ({result.stat().st_size} bytes)")
+
+
 if __name__ == "__main__":
-    print(build())
+    main()
