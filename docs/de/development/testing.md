@@ -284,6 +284,12 @@ erkennt das Labor den Abbruch und startet denselben Gast einmal erneut.
 Der vollständige Gastlauf ist lokal bestätigt. Der Actions-Aufruf setzt
 einen bereitgestellten privaten Labor-Runner voraus.
 
+Ein lokales Hyper-V-Labor verwendet denselben Testbefehl mit isolierter
+virtueller Konsole und PowerShell Direct. Für die Audiofälle nimmt der Gast
+PCM am kalibrierten VB-CABLE-Endpunkt auf und wiederholt die Aktionen mit
+deaktivierten Add-on-Tönen. Der Abschlussprüfer kontrolliert Gastprotokoll,
+Aufnahme-Endpunkt, ursprüngliche WAV-Datei, Paketprüfsumme und Gegenproben.
+
 ## Buildprüfung
 
 Pakettests bauen das Add-on mit einem expliziten temporären

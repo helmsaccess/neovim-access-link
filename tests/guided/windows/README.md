@@ -1,7 +1,6 @@
 # Guided Windows tests
 
-The desktop group drives a disposable Windows guest through its QEMU virtual
-keyboard. It checks Win32 foreground state, Windows Terminal UI Automation,
+The desktop group drives a disposable Windows guest through its virtual keyboard. It checks Win32 foreground state, Windows Terminal UI Automation,
 and NVDA speech and digital Braille. The audio group also records PCM and
 checks the waveforms emitted during the guided actions.
 
@@ -12,13 +11,13 @@ python tools/run_tests.py guided-desktop --guided-config $labConfig --guided-add
 ```
 
 The two groups run only when requested. The runner executes cases serially
-while it owns the guest. Use a different VM and QMP port for another suite.
+while it owns the guest. Independent suites require separate guest workspaces.
 
 ## Prepare the isolated lab
 
 Keep the guest disk, Windows and portable application archives, local tool
 checkouts, guest sign-in setup and evidence in the auxiliary workspace.
-Use a disposable Windows guest without networking. Its QEMU monitor must be
+Use a disposable Windows guest without networking. For QEMU, the monitor must be
 on loopback and expose the `payload` CD drive. The serial log must contain
 the test bootstrap's `NAL_BOOT audit desktop ready` acknowledgement.
 Use a QEMU build with `wavcapture` and the `capture` audio device for the
@@ -70,6 +69,53 @@ disk and ISO filenames. These files must be in the VM workspace. If the
 guest uses a local sign-in profile, keep it with its matching bootstrap
 media in the workspace. The restart guard checks QMP device identities and
 the process before restarting a stopped guest.
+
+## Hyper-V lab
+
+The same commands accept a Hyper-V lab configuration. Keep the existing
+`workspace`, `reuseRun`, and `tools` entries. Supply these additional settings
+for a provisioned, offline guest.
+
+```json
+{
+  "hyperv": {
+    "worker": "hyperv/worker.ps1",
+    "prepare": "hyperv/prepare.ps1",
+    "captureEndpoint": "CABLE Output (VB-Audio Virtual Cable)"
+  }
+}
+```
+
+The paths in `hyperv` are relative to the lab workspace. Run the suite as an
+account with Hyper-V access. If another account owns the pinned tool
+checkouts, make only those exact checkouts trusted in the runner's Git
+configuration. The optional preparation script verifies the
+VM identity and attached media and makes the guest console and test
+bootstrap ready. The worker uses PowerShell Direct to read the guest test
+ledger and Hyper-V virtual keyboard input to drive the console.
+
+The worker writes one JSON object per line. Its first reply is
+`{"ready":true}`. Requests and replies use these fields.
+
+| Request | Action |
+| --- | --- |
+| `{"command":"health"}` | Verify the expected VM is running and responding |
+| `{"command":"read","offset":0}` | Return the next ledger bytes as base64 in `segment` |
+| `{"command":"mount","media":"test-0123456789ab.iso"}` | Mount the identified read-only payload from the lab workspace |
+| `{"command":"keyboard","events":[{"method":"TypeKey","code":13}]}` | Deliver virtual key events to the verified VM |
+| `{"command":"eject"}` | Restore the bootstrap media |
+
+Every reply after readiness has `ok` and failures include an `error`. The
+worker restores the original media when its input closes. The interactive
+guest bootstrap writes `NAL_BOOT Hyper-V ledger desktop ready` to its ledger
+and retains the normal run, candidate hash, action and cleanup messages.
+
+For audio, install VB-CABLE in the guest and verify a calibration sequence
+at its render and capture endpoints. Build the current probe with
+`build-wasapi-probe.ps1` and set `tools.wasapi` to that directory. The audio
+test records PCM from `CABLE Output` after Windows has rendered the sound
+through the virtual device. The result audit checks the original PCM, the
+package digest, and the paired muted control.
 
 ## Read the results
 

@@ -235,6 +235,29 @@ def verify_wasapi_transfer(workspace, run_id, capture, log):
     return endpoint
 
 
+def verify_desktop_observations(case, checkout, reports, logs):
+    if case in {"L1", "L2", "L4", "L5", "L6"}:
+        fixtures = checkout / "tests/human/fixtures"
+        observations = [report["lspEvidence"] for report in reports]
+        if case == "L1":
+            verify_l1_status(observations[0], logs[0])
+        elif case == "L2":
+            verify_l2_hints(*observations)
+        elif case == "L4":
+            verify_l4_edits(fixtures, *observations)
+        else:
+            verify_buffer_operation(fixtures, case, observations[0])
+            if case == "L6":
+                verify_buffer_operation(fixtures, case, observations[1], incomplete=True)
+    elif case == "L3":
+        verify_l3_pages(*reports)
+    elif case == "S1":
+        verify_s1_focus(*reports, *logs)
+    elif case == "D2":
+        verify_d2_keys(logs[0])
+        verify_d2_frames(reports[0]["heldDiagnosticEvidence"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
@@ -265,20 +288,36 @@ def main():
         source = source.resolve(strict=True)
         require(source.parent.parent == workspace, "The suite summaries must use the same VM workspace")
         recorded = read_json(source)
+        transport = recorded.get("transport", "qemu")
+        require(transport in {"qemu", "hyperv"}, "Unknown guest transport in suite summary")
         require(recorded["candidate"] == candidate, "The suite summary does not match the supplied package")
         require(set(recorded["cases"]) <= set(expected), "The suite summary contains an unknown guided case")
         for case, observation in recorded["cases"].items():
-            previous = states.get(case, ({"status": "missing"}, None))[0]["status"]
+            previous = states.get(case, ({"status": "missing"}, None, None))[0]["status"]
             current = observation["status"]
             require(previous != "passed" or current != "passed", f"More than one passing summary for {case}")
             if current == "passed" or previous in {"missing", "pending"}:
-                states[case] = observation, source.parent
+                states[case] = observation, source.parent, transport
 
     def audit(case):
-        observed, output = states.get(case, ({}, None))
+        observed, output, transport = states.get(case, ({}, None, None))
         if observed.get("status") != "passed":
             return {"status": observed.get("status", "missing")}
         ids = observed["runs"]
+        require(all(re.fullmatch(r"[a-f0-9]{12}", run_id) for run_id in ids), "Invalid guided run identifier")
+        if transport == "hyperv" and case in AUDIO:
+            from hyperv_suite import verify_audio_pair, verify_audio_run
+
+            reports, captures = [], []
+            for run_id, mode in zip(ids, ("positive", "muted"), strict=True):
+                guest, measured = verify_audio_run(case, workspace, run_id, candidate, args.references,
+                                                   muted=mode == "muted")
+                original = read_json(output / f"{case}-{mode}.verification.json")
+                require(original == measured, f"Original Hyper-V audio result changed for {case} {mode}")
+                reports.append(guest)
+                captures.append(measured["capture"])
+            verify_audio_pair(case, reports)
+            return {"status": "verified", "runs": ids, "pcmRechecked": captures}
         verify_case(case, ids, workspace, output, actual)
         logs = [verify_serial_log(workspace, run_id, candidate) for run_id in ids]
         retries = observed.get("calibrationRetries", {})
@@ -312,29 +351,8 @@ def main():
             with recording.open("rb") as stream:
                 rejected = {"file": name, "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
             checked_retries.append({"run": run_id, "mode": mode, "wasapi": wasapi, "rejectedQemu": rejected})
-        if case in {"L1", "L2", "L4", "L5", "L6"}:
-            fixtures = checkout / "tests/human/fixtures"
-            reports = [read_json(workspace / f"run-{run_id}.json")["lspEvidence"] for run_id in ids]
-            if case == "L1":
-                verify_l1_status(reports[0], logs[0])
-            elif case == "L2":
-                verify_l2_hints(*reports)
-            elif case == "L4":
-                verify_l4_edits(fixtures, *reports)
-            else:
-                verify_buffer_operation(fixtures, case, reports[0])
-                if case == "L6":
-                    verify_buffer_operation(fixtures, case, reports[1], incomplete=True)
-        elif case == "L3":
-            reports = [read_json(workspace / f"run-{run_id}.json") for run_id in ids]
-            verify_l3_pages(*reports)
-        elif case == "S1":
-            reports = [read_json(workspace / f"run-{run_id}.json") for run_id in ids]
-            verify_s1_focus(*reports, *logs)
-        elif case == "D2":
-            guest = read_json(workspace / f"run-{ids[0]}.json")
-            verify_d2_keys(logs[0])
-            verify_d2_frames(guest["heldDiagnosticEvidence"])
+        reports = [read_json(workspace / f"run-{run_id}.json") for run_id in ids]
+        verify_desktop_observations(case, checkout, reports, logs)
         captures = []
         rejected_qemu = []
         if case in AUDIO:

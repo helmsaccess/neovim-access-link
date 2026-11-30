@@ -159,22 +159,33 @@ def run_suite(args, selected):
     config_dir = args.config.resolve().parent
     workspace = (config_dir / config["workspace"]).resolve(strict=True)
     tools = {key: (config_dir / value).resolve() for key, value in config["tools"].items()}
-    port = config["qmpPort"]
+    hyperv = config.get("hyperv")
+    port = config["qmpPort"] if hyperv is None else None
     reuse = config["reuseRun"]
-    require(type(port) is int and 1 <= port <= 65535, "Invalid port for the isolated QEMU guest")
+    if hyperv is None:
+        require(type(port) is int and 1 <= port <= 65535, "Invalid port for the isolated QEMU guest")
     require(isinstance(reuse, str) and re.fullmatch(r"[a-f0-9]{12}", reuse), "Invalid guest tool seed run ID")
     addon = args.addon.resolve(strict=True)
     with addon.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
-    options = {"NAL_TEST_WORK_DIR": str(workspace), "NAL_TEST_QMP_PORT": str(port), "PYTHONIOENCODING": "utf-8",
+    options = {"NAL_TEST_WORK_DIR": str(workspace), "PYTHONIOENCODING": "utf-8",
                "NAL_TEST_DISCARD_RUN_COPIES": "1"}
+    if port is not None:
+        options["NAL_TEST_QMP_PORT"] = str(port)
     env = {**os.environ, **options}
+    output = workspace / ("guided-suite-" + uuid.uuid4().hex[:12])
+    if hyperv is not None:
+        subprocess.run(
+            (sys.executable, SOURCES / "hyperv_suite.py", "--checkout", args.checkout,
+             "--config", args.config.resolve(), "--addon", addon, "--output", output, *selected),
+            cwd=SOURCES, env=env, check=True,
+        )
+        return output / "summary.json"
     guest = None
     if restart := config.get("restart"):
         from suite_guest import RestartableGuest
 
         guest = RestartableGuest(workspace, port, config_dir, restart, env, audio=bool(set(selected) & AUDIO))
-    output = workspace / ("guided-suite-" + uuid.uuid4().hex[:12])
     planned = {case: jobs(case, addon=addon, checkout=args.checkout, tools=tools, output=output, reuse=reuse)
                for case in selected}
     started = datetime.now(timezone.utc).isoformat()
@@ -238,7 +249,7 @@ def run_suite(args, selected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkout", type=Path, default=Path.cwd())
-    parser.add_argument("--config", type=Path, help="Local JSON with workspace, qmpPort, reuseRun and tool paths")
+    parser.add_argument("--config", type=Path, help="Local lab JSON with workspace, guest transport, reuseRun and tool paths")
     parser.add_argument("--addon", type=Path, help="Built .nvda-addon candidate")
     parser.add_argument("--group", choices=("desktop", "audio"))
     parser.add_argument("--case", action="append", dest="cases", help="Guided case ID, repeatable")

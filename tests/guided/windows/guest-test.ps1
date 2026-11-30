@@ -450,8 +450,15 @@ exit /b %editorStatus%
         $loopbackTools = Join-Path $run 'wasapi-tools'
         $loopbackLog = Join-Path $run 'wasapi.error'
         Expand-Input 'wasapi-tools.zip' $loopbackTools
+        $recorderArguments = '"{0}"' -f $run.FullName
+        $captureMode = Join-Path $Source 'wasapi-capture.txt'
+        $virtualCable = Test-Path -LiteralPath $captureMode -PathType Leaf
+        if ($virtualCable) {
+            if ((Get-Content -LiteralPath $captureMode -Raw).Trim() -cne 'virtual-cable') { throw 'Unknown WASAPI capture mode' }
+            $recorderArguments += ' --virtual-cable'
+        }
         $loopback = Start-Process -FilePath (Join-Path $loopbackTools 'wasapi-loopback-probe.exe') `
-            -ArgumentList ('"{0}"' -f $run.FullName) -WindowStyle Hidden -PassThru -RedirectStandardError $loopbackLog
+            -ArgumentList $recorderArguments -WindowStyle Hidden -PassThru -RedirectStandardError $loopbackLog
         $ready = Join-Path $run 'wasapi.ready'
         $deadline = [DateTime]::UtcNow.AddSeconds(40)
         while (-not $loopback.HasExited -and -not (Test-Path -LiteralPath $ready) -and [DateTime]::UtcNow -lt $deadline) {
@@ -460,7 +467,13 @@ exit /b %editorStatus%
         if ($loopback.HasExited -or -not (Test-Path -LiteralPath $ready)) {
             throw "WASAPI loopback probe did not start. $(Get-Content -LiteralPath $loopbackLog -Raw)"
         }
-        $Serial.WriteLine('NAL_SETUP WASAPI render endpoint loopback started')
+        if ($virtualCable) {
+            $endpoint = (Get-Content -LiteralPath $ready -Raw).Trim()
+            if ($endpoint -cne 'CABLE Output (VB-Audio Virtual Cable)') { throw 'Unexpected virtual cable capture endpoint' }
+            $Serial.WriteLine("NAL_SETUP capture endpoint $endpoint")
+        } else {
+            $Serial.WriteLine('NAL_SETUP WASAPI render endpoint loopback started')
+        }
     }
     $nvda = Start-Process -FilePath $nvdaProgram -ArgumentList $nvdaArgs -PassThru
     $Serial.WriteLine('NAL_SETUP NVDA launch requested')

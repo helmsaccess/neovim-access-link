@@ -309,13 +309,16 @@ Referenzprofil verwendete NVDA 2026.3.1, Neovim 0.12.6 und Windows
 Terminal 1.25.3131.0. Der [Abschlussprüfer](testing.md#geführte-windows--und-audio-prüfungen)
 verifiziert Gastprotokolle, Paketprüfsumme und PCM-Aufnahmen.
 Der GitHub-gehostete S1-Test hat auch nativen Fokus und Tastatureingabe
-bestätigt. Das private Labor behält für C1 die unabhängigen Prüfungen mit
+bestätigt. Das QEMU-Labor behält für C1 die unabhängigen Prüfungen mit
 WASAPI und QEMU bei und prüft Wiederholungen bei fehlender QEMU-Startmarke
 nach. Unabhängige Fälle laufen auch nach einem früheren Fallfehler weiter.
 Bei Zeitversatz in einem QEMU-Referenzsignal für C1 oder D1 prüft der Prüfer getrennte
 Wellenformabschnitte. Hinweistöne der Anwendung und die separate
 WASAPI-Aufnahme werden anhand vollständiger Wellenformen geprüft.
-Für die zweite P2-Fixture startet der verwaltete Testgast frisch.
+Hyper-V-Labore verwenden die virtuelle Konsole und lesen das
+Gastprotokoll über PowerShell Direct. Die Audiofälle prüfen PCM am
+kalibrierten VB-CABLE-Aufnahme-Endpunkt im Gast samt Stummkontrolle.
+Für die zweite P2-Fixture startet der verwaltete QEMU-Gast frisch.
 Geführte Praxistests isolieren die verbleibende Wahrnehmungsprüfung von
 Sprache, Braille, Klängen, Fokus und Reaktionszeit. Ihre technische Vorprüfung
 bestätigt reale Providerdaten und die für die jeweilige Aufgabe isolierte

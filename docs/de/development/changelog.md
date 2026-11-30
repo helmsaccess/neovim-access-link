@@ -6,6 +6,11 @@ und Testbuild-Einträge bis zum 5. August 2026.
 
 ## Unveröffentlicht
 
+### Entwicklung
+
+- Die geführte Windows-Suite unterstützt Hyper-V mit einem Gastprotokoll
+  über PowerShell Direct und PCM-Aufnahmen über VB-CABLE im Gast.
+
 ## [1.0.0-beta.1] - 2026-11-30
 
 ### Geändert

@@ -239,7 +239,7 @@ def image(package, nvda_archive, nvim_archive, reuse_run, redistributable, uiacc
           l3=False, l3_no_pan=False, s1_no_f10=False, completion_tools=None,
           clang_tools=None, markdown_tools=None, external_diagnostics_muted=False,
           native_lsp=None, lsp_hints_disabled=False, lsp_missing_reference=False, l4_abort=False,
-          lazy_tools=None, lazy_skip_operation=False, wasapi_tools=None, *, stage_directory=False):
+          lazy_tools=None, lazy_skip_operation=False, wasapi_tools=None, *, stage_directory=False, virtual_cable=False):
     run_id = uuid.uuid4().hex[:12]
     with package.open("rb") as candidate:
         provenance = {"name": package.name, "sha256": hashlib.file_digest(candidate, "sha256").hexdigest()}
@@ -272,6 +272,10 @@ def image(package, nvda_archive, nvim_archive, reuse_run, redistributable, uiacc
             for name in ("wasapi-loopback-probe.exe", "NAudio.Core.dll", "NAudio.Wasapi.dll"):
                 archive.write(wasapi_tools / name, name)
         names["WASAPI.ZIP"] = ("wasapi-tools.zip", loopback)
+        if virtual_cable:
+            selector = ROOT / f"capture-{run_id}.txt"
+            selector.write_text("virtual-cable\n", encoding="ascii")
+            names["CAPTURE.TXT"] = ("wasapi-capture.txt", selector)
     if uiaccess:
         marker = ROOT / f"uiaccess-{run_id}.txt"
         marker.write_text("yes\n", encoding="ascii")

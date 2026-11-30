@@ -268,6 +268,12 @@ the exit and starts the same guest once again.
 The full guest suite has been verified locally. Running it through Actions
 requires a provisioned private lab runner.
 
+For a local Hyper-V lab, the test command also accepts a configuration
+with an isolated virtual console and PowerShell Direct. In audio cases the
+test records PCM from the calibrated VB-CABLE recording endpoint and verifies
+the same actions with the add-on tones disabled. The audit checks the guest
+log, endpoint, original WAV, package hash and controls.
+
 ## Build verification
 
 Package tests build the add-on with an explicit temporary output directory,
