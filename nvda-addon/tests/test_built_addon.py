@@ -223,12 +223,20 @@ class BuiltAddonTests(unittest.TestCase):
     def _buildUserPackage(self) -> pathlib.Path:
         return build_user_package.build(pathlib.Path(self.temporary.name) / "artifacts")
 
-    def test_linux_user_package_is_reproducible(self) -> None:
-        root = pathlib.Path(self.temporary.name)
-        first = build_user_package.build(root / "first")
-        second = build_user_package.build(root / "second")
-
-        self.assertEqual(first.read_bytes(), second.read_bytes())
+    def test_linux_user_package_cli_reproduces_embedded_archive(self) -> None:
+        checkout = pathlib.Path(__file__).resolve().parents[2]
+        output = pathlib.Path(self.temporary.name) / "standalone user package"
+        subprocess.run(
+            [sys.executable, "tools/build_user_package.py", "--output-directory", str(output)],
+            cwd=checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        standalone, = output.glob("*.tar.gz")
+        self.assertIn(buildVars.artifact_version(), standalone.name)
+        embedded = self.extract_path / "globalPlugins" / buildVars.addon_info["name"] / "resources" / "server-user.tar.gz"
+        self.assertEqual(embedded.read_bytes(), standalone.read_bytes())
 
     def _install_mocks(self) -> None:
         addon_handler = types.ModuleType("addonHandler")
@@ -4339,6 +4347,19 @@ class BuiltAddonTests(unittest.TestCase):
         )
         self.assertEqual(config_bytes, installed_config.read_bytes())
         self.assertEqual(config_bytes, installed_plugin_config.read_bytes())
+        installed_bridge = prefix / "bin" / "nvim-nvda-bridge"
+        bridge_command = [sys.executable, "-I"] if os.name == "nt" else []
+        bridge_help = subprocess.run(
+            [*bridge_command, str(installed_bridge), "--help"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn("--session", bridge_help.stdout)
+        self.assertEqual(
+            (self.extract_path / resource / "starter-init.lua").read_bytes(),
+            (source / "config" / "starter-init.lua").read_bytes(),
+        )
         config_home = pathlib.Path(self.temporary.name) / "linux-config"
         nvim_config = config_home / "nvim"
         nvim_config.mkdir(parents=True)

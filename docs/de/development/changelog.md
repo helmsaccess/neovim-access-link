@@ -48,6 +48,9 @@ und Testbuild-Einträge bis zum 5. August 2026.
 - Nach dem Push eines annotierten Release-Tags baut GitHub Actions beide
   Dateien und prüft ihren SHA-256 im unveröffentlichten Entwurf. Die
   Veröffentlichung des Entwurfs erfordert eine eigene Freigabe.
+- Add-on und Benutzerkomponenten teilen den Kopierpfad für die Neovim-Ressourcen
+  und den reproduzierbaren ZIP-Bau. Der Einzelbefehl erzeugt dasselbe
+  Linux-Archiv, das im Add-on steckt.
 
 ## 0.98.0
 

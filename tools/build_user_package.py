@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import importlib.metadata
 import json
@@ -54,10 +55,6 @@ def linux_component_config() -> dict:
         raise RuntimeError("invalid or inconsistent Linux component configuration")
     return value
 
-def project_version() -> str:
-    return buildVars.artifact_version()
-
-
 def copy_python_package(source: pathlib.Path, destination: pathlib.Path) -> None:
     shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
@@ -95,26 +92,41 @@ def bundle_msgpack(destination: pathlib.Path) -> None:
     )
 
 
-def create_portable_zipapp(source: pathlib.Path, destination: pathlib.Path) -> None:
-    with destination.open("wb") as stream:
-        stream.write(b"#!/usr/bin/env python3\n")
-    with zipfile.ZipFile(
-        destination,
-        "a",
-        compression=zipfile.ZIP_DEFLATED,
-        compresslevel=9,
-    ) as archive:
-        for module in sorted(path for path in source.rglob("*") if path.is_file()):
-            relative = module.relative_to(source).as_posix()
-            info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
+def copy_neovim_components(plugin: pathlib.Path, config: pathlib.Path) -> None:
+    """Stage the same Neovim plugin and configuration for either package."""
+    shutil.copytree(
+        ROOT / "neovim-plugin",
+        plugin,
+        ignore=shutil.ignore_patterns("tests", "__pycache__", "*.pyc"),
+    )
+    config.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(COMPONENT_CONFIG, config / COMPONENT_CONFIG.name)
+    shutil.copy2(ROOT / "examples" / "neovim-starter" / "init.lua", config / "starter-init.lua")
+
+
+def write_portable_zip(
+    source: pathlib.Path,
+    destination: pathlib.Path,
+    *,
+    executable: bool = False,
+) -> None:
+    """Write a reproducible ZIP, optionally prefixed for execution as a Python zipapp."""
+    mode = "w"
+    if executable:
+        destination.write_bytes(b"#!/usr/bin/env python3\n")
+        mode = "a"
+    with zipfile.ZipFile(destination, mode, compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(path for path in source.rglob("*") if path.is_file()):
+            name = path.relative_to(source).as_posix()
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, module.read_bytes(), compresslevel=9)
+            archive.writestr(info, path.read_bytes(), compresslevel=9)
 
 
-def build(output_directory: pathlib.Path) -> pathlib.Path:
-    version = project_version()
+def build(output_directory: pathlib.Path, *, artifact_version: str | None = None) -> pathlib.Path:
+    version = artifact_version if artifact_version is not None else buildVars.artifact_version()
     linux_component_config()
     output_root = pathlib.Path(output_directory)
     output = output_root / f"{buildVars.product_slug()}-{version}-user.tar.gz"
@@ -143,14 +155,10 @@ def build(output_directory: pathlib.Path) -> pathlib.Path:
         )
         bridge = package / "bin" / "nvim-nvda-bridge"
         bridge.parent.mkdir(parents=True)
-        create_portable_zipapp(application, bridge)
+        write_portable_zip(application, bridge, executable=True)
         bridge.chmod(0o755)
         plugin = package / "share" / "nvim" / "site" / "pack" / "nvim-nvda" / "start" / "nvim-nvda"
-        shutil.copytree(ROOT / "neovim-plugin", plugin, ignore=shutil.ignore_patterns("tests"))
-        config = package / "config"
-        config.mkdir()
-        shutil.copy2(COMPONENT_CONFIG, config / COMPONENT_CONFIG.name)
-        shutil.copy2(ROOT / "examples" / "neovim-starter" / "init.lua", config / "starter-init.lua")
+        copy_neovim_components(plugin, package / "config")
         shutil.copy2(ROOT / "packaging" / "install_user.py", package / "install.py")
         shutil.copy2(
             ROOT / "nvda-addon" / "core" / "nvim_nvda_core" / "starter_config.py",
@@ -171,5 +179,13 @@ def build(output_directory: pathlib.Path) -> pathlib.Path:
     return output
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-directory", type=pathlib.Path, required=True)
+    arguments = parser.parse_args()
+    result = build(arguments.output_directory)
+    print(f"built {result} ({result.stat().st_size} bytes)")
+
+
 if __name__ == "__main__":
-    raise SystemExit("This internal builder requires an explicit temporary output directory")
+    main()

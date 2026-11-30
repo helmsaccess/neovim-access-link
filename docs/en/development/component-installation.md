@@ -19,8 +19,15 @@ fixed port, or shared application token.
 
 ## Rootless user package
 
-`tools/build_user_package.py` creates a `tar.gz` from the versioned bridge,
-protocol, and plugin sources with:
+For a standalone check, run this from the repository root in an environment
+with `msgpack==1.1.2` and point it at a disposable output directory:
+
+```bash
+python tools/build_user_package.py --output-directory build/user-package-check
+```
+
+The add-on build calls the same builder, with the add-on's artifact version.
+The resulting `tar.gz` contains:
 
 ```text
 bin/nvim-nvda-bridge

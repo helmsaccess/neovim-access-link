@@ -95,6 +95,7 @@ Failed SSH attempts reap their own process before a retry.
   rehearses the Linux release build. An approved annotated release tag on
   GitHub main triggers a build and asset verification in a draft. Publishing
   is a separate step. See [Release, version, and build process](release-and-build.md).
+  The standalone builder produces the same Linux user archive that the add-on embeds.
 - `NVDA+Alt+N` is the default activation gesture and remains reassignable in
   Input Gestures. It continues to belong to the Windows Terminal AppModule;
   outside a matching focused control, the native keyboard path remains intact.

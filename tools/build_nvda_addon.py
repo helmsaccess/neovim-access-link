@@ -12,7 +12,6 @@ import shutil
 import sys
 import tempfile
 import urllib.parse
-import zipfile
 
 from configobj import ConfigObj
 
@@ -218,38 +217,18 @@ def build(
         core = plugin / "core"
         copy_python_files(ROOT / "protocol" / "python" / "nvim_nvda_protocol", core, PROTOCOL_MODULES)
         copy_python_files(ROOT / "nvda-addon" / "core" / "nvim_nvda_core", core, CORE_MODULES)
-        server_output = temporary_root / "server-package"
-        server_package = build_user_package.build(output_directory=server_output)
+        server_package = build_user_package.build(
+            temporary_root / "server-package", artifact_version=artifact_version,
+        )
         resources = plugin / "resources"
-        resources.mkdir(exist_ok=True)
+        build_user_package.copy_neovim_components(resources / "neovim-plugin", resources)
         shutil.copy2(server_package, resources / "server-user.tar.gz")
-        shutil.copy2(build_user_package.COMPONENT_CONFIG, resources / "linux-components.json")
-        shutil.copytree(
-            ROOT / "neovim-plugin", resources / "neovim-plugin",
-            ignore=shutil.ignore_patterns("tests", "__pycache__", "*.pyc"),
-        )
-        shutil.copy2(
-            ROOT / "examples" / "neovim-starter" / "init.lua",
-            resources / "starter-init.lua",
-        )
         build_user_package.bundle_msgpack(plugin / "vendor")
         forbidden = list(stage.rglob("*.so")) + list(stage.rglob("*.pyc"))
         if forbidden:
             raise RuntimeError(f"non-portable files in add-on: {forbidden}")
         staged_output = temporary_root / output.name
-        with zipfile.ZipFile(
-            staged_output,
-            "w",
-            compression=zipfile.ZIP_DEFLATED,
-            compresslevel=9,
-        ) as archive:
-            for source in sorted(path for path in stage.rglob("*") if path.is_file()):
-                relative = source.relative_to(stage).as_posix()
-                info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
-                info.create_system = 3
-                info.compress_type = zipfile.ZIP_DEFLATED
-                info.external_attr = 0o644 << 16
-                archive.writestr(info, source.read_bytes(), compresslevel=9)
+        build_user_package.write_portable_zip(stage, staged_output)
         staged_output.replace(output)
         output.chmod(0o644)
     return output

@@ -152,6 +152,9 @@ and verification, Documentation, and Assets. Link documentation at the
 release tag. Publish package corrections under a new version.
 [GitHub release drafts and immutability](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
+GitHub release immutability applies to future publications. A complete
+release can still be deleted. Its tag name stays reserved afterward.
+
 The maintainer submits to the Store manually using the verified published
 add-on's direct HTTPS URL and SHA-256. GitHub release notes and manifest
 changelogs always cover the previous GitHub release, even if the Store skipped

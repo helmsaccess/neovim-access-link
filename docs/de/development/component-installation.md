@@ -20,8 +20,16 @@ Anwendungstoken.
 
 ## Rootloses Benutzerpaket
 
-`tools/build_user_package.py` erzeugt aus den versionierten Bridge-, Protokoll-
-und Pluginquellen ein `tar.gz` mit:
+Für eine Einzelprüfung den folgenden Befehl im Repository-Wurzelverzeichnis
+ausführen. Die Python-Umgebung benötigt `msgpack==1.1.2`. Als Ziel ein
+temporäres Ausgabeverzeichnis angeben.
+
+```bash
+python tools/build_user_package.py --output-directory build/user-package-check
+```
+
+Der Add-on-Build verwendet denselben Paketbauer mit der Artefaktversion des
+Add-ons. Das erzeugte `tar.gz` enthält:
 
 ```text
 bin/nvim-nvda-bridge

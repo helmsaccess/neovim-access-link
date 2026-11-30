@@ -165,6 +165,10 @@ und Prüfung, Dokumentation und Downloads beibehalten. Die Dokumentation am
 Release-Tag verlinken. Paketkorrekturen erhalten eine neue Version.
 [GitHub-Release-Entwürfe und unveränderliche Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
+GitHubs Release-Unveränderlichkeit gilt für künftige Veröffentlichungen.
+Ein vollständiges Release lässt sich weiterhin löschen. Sein Tagname bleibt
+anschließend reserviert.
+
 Der Maintainer reicht das Add-on manuell im Store ein. Dafür verwendet er
 die direkte HTTPS-URL und den SHA-256 des geprüften veröffentlichten Pakets.
 Die GitHub-Release-Notes und Manifest-Changelogs gehen immer vom vorigen

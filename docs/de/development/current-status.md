@@ -106,6 +106,7 @@ Verbindungsversuch auf.
   Release-Tag auf GitHub-main löst Build und Dateiprüfung in einem Entwurf
   aus. Die Veröffentlichung erfolgt separat. Siehe
   [Release-, Versions- und Buildprozess](release-and-build.md).
+  Der separate Paketbau erzeugt dasselbe Linux-Benutzerarchiv wie der Add-on-Build.
 - `NVDA+Alt+N` ist die voreingestellte, im Tastenbefehlsdialog änderbare
   Aktivierungsgeste. Sie gehört weiterhin dem Windows-Terminal-AppModule;
   außerhalb eines passenden fokussierten Controls bleibt der native

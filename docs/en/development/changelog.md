@@ -43,6 +43,9 @@ test-build entries through August 5, 2026.
 - After an annotated release tag is pushed, GitHub Actions builds both
   artifacts and verifies their SHA-256 in an unpublished draft. Publishing
   the draft requires a separate approval.
+- Shares the Neovim-resource staging and reproducible ZIP writer across the
+  add-on and user-component builders. The standalone command produces the
+  same Linux archive that the add-on embeds.
 
 ## 0.98.0
 
