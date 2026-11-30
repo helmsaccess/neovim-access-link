@@ -10,13 +10,16 @@ The result is focused editor feedback through speech, sounds, and advanced
 Braille display support. Local Neovim on Windows and Neovim over SSH can use
 the same accessible workflow.
 
-[0.98.0 pre-release](https://github.com/helmsaccess/neovim-access-link/releases/tag/v0.98.0) —
-release notes: [English](docs/en/development/changelog.md#0980) or
-[German](docs/de/development/changelog.md#0980).
+## Download
 
-The next candidate is **1.0.0 Beta 1**. See its changelog in
-[English](docs/en/development/changelog.md#100-beta1---2026-11-30) or
-[German](docs/de/development/changelog.md#100-beta1---2026-11-30).
+Open [GitHub releases and downloads](https://github.com/helmsaccess/neovim-access-link/releases)
+and choose the `.nvda-addon` file under the release's **Assets**. The same
+release offers a German and English documentation ZIP. Install the bundled
+Neovim components from the add-on in NVDA.
+
+See the 1.0.0 Beta 1 changes in the
+[English changelog](docs/en/development/changelog.md#100-beta1---2026-11-30)
+or [German changelog](docs/de/development/changelog.md#100-beta1---2026-11-30).
 
 ## What it helps with
 
@@ -128,7 +131,9 @@ and Git Bash available. The build uses Pandoc 3.1.11.1 and pinned Python
 dependencies, and places the matching add-on and documentation ZIP in `dist`.
 See [development setup](docs/en/development/getting-started.md) for the test
 environment and the [build guide](docs/en/development/release-and-build.md)
-for prerequisites.
+for prerequisites. The [component build guide](docs/en/development/component-installation.md#rootless-user-package)
+shows how to build the embedded Linux user archive separately from the
+repository root.
 
 ## Compatibility and status
 
