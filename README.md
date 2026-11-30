@@ -14,6 +14,10 @@ the same accessible workflow.
 release notes: [English](docs/en/development/changelog.md#0980) or
 [German](docs/de/development/changelog.md#0980).
 
+The next candidate is **1.0.0 Beta 1**. See its changelog in
+[English](docs/en/development/changelog.md#100-beta1---2026-11-30) or
+[German](docs/de/development/changelog.md#100-beta1---2026-11-30).
+
 ## What it helps with
 
 Supported workflows include:

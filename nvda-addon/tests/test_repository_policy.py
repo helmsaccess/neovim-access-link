@@ -15,7 +15,7 @@ import zipfile
 from unittest import mock
 
 import buildVars
-from tools import distribution_build, documentation_archive
+from tools import distribution_build, documentation_archive, release_metadata
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
 MAX_AGENTS_BYTES = 12 * 1024
@@ -362,11 +362,41 @@ class RepositoryPolicyTests(unittest.TestCase):
                 check=True,
                 capture_output=True,
             )
-            with self.assertRaisesRegex(RuntimeError, "development_build"):
-                distribution_build.release_source_snapshot(repository)
+            with mock.patch.object(buildVars, "development_build", 1):
+                with self.assertRaisesRegex(RuntimeError, "development_build"):
+                    distribution_build.release_source_snapshot(repository)
             with mock.patch.object(buildVars, "development_build", None):
                 snapshot = distribution_build.release_source_snapshot(repository)
                 self.assertEqual("main", snapshot.branch)
+                self.assertEqual(snapshot.commit, distribution_build.release_source_snapshot(
+                    repository, check=True,
+                ).commit)
+
+                def git(*args: str) -> None:
+                    subprocess.run(("git", "-C", str(repository), *args), check=True, capture_output=True)
+
+                tag = f"v{buildVars.release_version()}"
+                git("tag", tag)
+                with self.assertRaisesRegex(RuntimeError, "annotated"):
+                    distribution_build.release_source_snapshot(repository, tag=tag)
+                git("tag", "-f", "-a", tag, "-m", "Approved release")
+                with self.assertRaisesRegex(RuntimeError, "reachable from GitHub main"):
+                    distribution_build.release_source_snapshot(repository, tag=tag)
+                git("update-ref", "refs/remotes/origin/main", snapshot.commit)
+                with self.assertRaisesRegex(RuntimeError, "match the source version"):
+                    distribution_build.release_source_snapshot(repository, tag="v9.9.9")
+                git("switch", "--detach", tag)
+                tagged = distribution_build.release_source_snapshot(repository, tag=tag)
+                self.assertEqual(snapshot.commit, tagged.commit)
+                self.assertEqual(f"refs/tags/{tag}", tagged.branch)
+                git("switch", "-c", "off-main")
+                git("commit", "--allow-empty", "-m", "Unmerged work")
+                with self.assertRaisesRegex(RuntimeError, "does not match the release tag"):
+                    distribution_build.release_source_snapshot(repository, tag=tag)
+                git("tag", "-f", "-a", tag, "-m", "Unmerged release")
+                with self.assertRaisesRegex(RuntimeError, "reachable from GitHub main"):
+                    distribution_build.release_source_snapshot(repository, tag=tag)
+                git("switch", "main")
                 subprocess.run(
                     ("git", "-C", str(repository), "switch", "-c", "feature"),
                     check=True,
@@ -382,6 +412,41 @@ class RepositoryPolicyTests(unittest.TestCase):
                 tracked.write_text("dirty\n", encoding="utf-8")
                 with self.assertRaisesRegex(RuntimeError, "changes to versioned files"):
                     distribution_build.release_source_snapshot(repository)
+
+    def test_release_scope_uses_last_published_github_release_including_betas(self) -> None:
+        pages = [
+            [
+                {
+                    "tag_name": "v5.5.0",
+                    "draft": False,
+                    "prerelease": False,
+                    "published_at": "2026-03-01T10:00:00Z",
+                    "id": 10,
+                },
+                {
+                    "tag_name": "v5.6.0",
+                    "draft": True,
+                    "prerelease": False,
+                    "published_at": None,
+                    "id": 12,
+                },
+            ],
+            [
+                {
+                    "tag_name": "v5.4.0-beta.2",
+                    "draft": False,
+                    "prerelease": True,
+                    "published_at": "2026-03-04T10:00:00Z",
+                    "id": 11,
+                },
+            ],
+        ]
+        release_metadata.verify_previous_release(pages, "v5.6.0", "v5.4.0-beta.2")
+        release_metadata.verify_previous_release([[]], "v5.6.0", None)
+        with self.assertRaisesRegex(ValueError, "but found v5.4.0-beta.2"):
+            release_metadata.verify_previous_release(pages, "v5.6.0", "v5.5.0")
+        with self.assertRaisesRegex(ValueError, "already been published"):
+            release_metadata.verify_previous_release(pages, "v5.5.0", "v5.4.0-beta.2")
 
     def test_optional_windows_launcher_is_parameterless_and_keeps_results_visible(self) -> None:
         launcher = (REPOSITORY_ROOT / "build.cmd").read_text(encoding="utf-8")

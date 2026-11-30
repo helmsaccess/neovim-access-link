@@ -1,6 +1,6 @@
 # Aktueller Status
 
-Stand: 27. November 2026. Der Quellstand entwickelt die Linie 0.99.0.
+Stand: 30. November 2026. Der Quellstand bereitet 1.0.0 Beta 1 vor.
 `buildVars.py` erzeugt die Versionskennung aus Entwicklungsbuildnummer,
 Branch und Commit und setzt den Manifest-Update-Kanal auf Beta. Der zuletzt
 veröffentlichte Pre-Release ist 0.98.0.
@@ -96,22 +96,16 @@ Verbindungsversuch auf.
   Plugin und auf Linux zusätzlich Bridge und zugehörige Komponentenpfade.
   Neovim-Konfigurationen und Sicherungen bleiben unverändert; ausdrückliche
   Plugin-Ladeeinträge bleiben der Benutzerkonfiguration überlassen.
-- Das Manifest folgt dem NVDA-Template mit Projektadresse,
-  Standardhilfedatei, Update-Kanal und lokalisiertem Änderungsprotokoll.
-  Entwicklungsbuilds der Linie 0.99.0 verwenden den Abschnitt
-  `Unveröffentlicht`; die Store-Vergleichsversion bleibt bis zu einer
-  tatsächlichen Store-Veröffentlichung 0.96.0. Der Paketbuild verwirft fehlende,
-  leere, unbekannte oder fehlerhaft formatierte Templatefelder und prüft die
-  englische Standardhilfe sowie das deutsche Lokalisierungsmanifest.
-- Dokumentationsjob und Linux-Releasebuild verwenden den jeweiligen offiziellen
-  Pandoc-3.1.11.1-Binärbuild aus einem prüfsummengesicherten Archiv. Der
-  Windows-Entwicklungsbuild akzeptiert ein lokales Pandoc 3.1.11.1 und
-  verwendet andernfalls den geprüften Binärbuild nur temporär. CI und normale
-  Linux-Entwicklung validieren nur in temporären Verzeichnissen. `build.cmd`
-  erzeugt Entwicklungsartefakte im lokalen Windows-Checkout;
-  `tools/build_release.py` erzeugt die
-  später veröffentlichten Assets ausschließlich aus sauberem Linux-`main`
-  mit freigegebenen Release-Metadaten.
+- Der Kandidat für 1.0.0 Beta 1 verwendet die numerische Manifestversion
+  `1.0.0` und den Update-Kanal `beta`. Die zweisprachigen Upgrade-Hinweise
+  beziehen sich auf den vorigen GitHub-Release 0.98.0. Der Paketbau prüft
+  beide Manifeste und die englische Standardhilfe.
+- Die Builds für beide Plattformen rendern die installierte Hilfe und packen
+  dasselbe Add-on und Dokumentations-ZIP über einen gemeinsamen SCons-Build.
+  Der GitHub-PR probt den Linux-Releasebuild. Ein freigegebenes annotiertes
+  Release-Tag auf GitHub-main löst Build und Dateiprüfung in einem Entwurf
+  aus. Die Veröffentlichung erfolgt separat. Siehe
+  [Release-, Versions- und Buildprozess](release-and-build.md).
 - `NVDA+Alt+N` ist die voreingestellte, im Tastenbefehlsdialog änderbare
   Aktivierungsgeste. Sie gehört weiterhin dem Windows-Terminal-AppModule;
   außerhalb eines passenden fokussierten Controls bleibt der native

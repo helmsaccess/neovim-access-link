@@ -1,6 +1,6 @@
 # Current status
 
-Status date: November 27, 2026. The source tree develops the 0.99.0 line.
+Status date: November 30, 2026. The source tree prepares 1.0.0 Beta 1.
 `buildVars.py` derives the version identifier from the development build
 number, branch, and commit and sets the manifest update channel to beta.
 The latest published pre-release is 0.98.0.
@@ -86,21 +86,15 @@ Failed SSH attempts reap their own process before a retry.
   bridge and related component paths on Linux. Neovim configuration and backups
   remain unchanged; explicit plugin load entries remain owned by user
   configuration.
-- The manifest follows the NVDA template with the project URL, default help
-  file, update channel, and localized changelog. Development builds on the
-  0.99.0 line use the `Unreleased` section; the Store comparison version
-  remains 0.96.0 until an actual Store publication. The package build
-  rejects missing, empty, unknown, or malformed template fields and verifies
-  the default English help plus the German localization manifest.
-- The documentation job and Linux release build use the respective official
-  Pandoc 3.1.11.1 binary from an archive with a verified digest. The Windows
-  development build accepts an installed Pandoc 3.1.11.1 and
-  otherwise uses the verified binary temporarily. CI and normal Linux
-  development validate in temporary directories only. `build.cmd` creates
-  development artifacts in the local Windows checkout;
-  `tools/build_release.py` creates the later
-  published assets only from clean Linux `main` with approved release
-  metadata.
+- The 1.0.0 Beta 1 release candidate uses numeric manifest version `1.0.0`
+  and update channel `beta`. Its bilingual upgrade notes compare against
+  the previous GitHub release, 0.98.0. The package checks both manifests and the
+  default English help.
+- Both platform builds render installed help and package the same add-on
+  and documentation ZIP through a shared SCons pipeline. The GitHub PR
+  rehearses the Linux release build. An approved annotated release tag on
+  GitHub main triggers a build and asset verification in a draft. Publishing
+  is a separate step. See [Release, version, and build process](release-and-build.md).
 - `NVDA+Alt+N` is the default activation gesture and remains reassignable in
   Input Gestures. It continues to belong to the Windows Terminal AppModule;
   outside a matching focused control, the native keyboard path remains intact.

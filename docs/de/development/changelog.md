@@ -6,216 +6,48 @@ und Testbuild-Einträge bis zum 5. August 2026.
 
 ## Unveröffentlicht
 
-- Aktualisiert die NVDA- und Neovim-Referenzstände und dokumentiert die
-  bestätigten Windows-Gastprüfungen für alle 18 geführten Fälle. Die endgültige
-  Codeanalyse und der Reaudit bleiben als historische Berichte erhalten.
-  GitHub Actions prüft den Windows-Desktop getrennt vom vollständigen
-  Gastlauf, den ein privates Testlabor per wiederverwendbarem Workflow ausführt.
-- Bewahrt in C1 eine Aufnahme mit fehlender QEMU-Startmarke auf, wiederholt
-  den betroffenen Ablauf nach bestandener Gast- und WASAPI-Prüfung mit einem
-  frisch gestarteten Gast einmal und prüft beide Versuche nach. Der
-  Actions-Job führt unabhängige Fälle nach einem Fehler weiter aus und fährt
-  seinen Testgast nach der Suite herunter.
-- Prüft QEMU-Referenzmarken für C1 und D1 anhand getrennter Wellenformabschnitte mit
-  begrenztem Zeitversatz und ergänzt Gegenproben für Rauschen, unvollständige
-  und verschobene Marken sowie doppelte Signale.
-- Startet den verwalteten Gast zwischen den unabhängigen P2-Fixtures neu
-  und erkennt ein QEMU-Ende beim Warten auf die Desktop-Bereitschaft.
-- Führt die geführten Aufgaben in optionale Desktop- und Audiogruppen
-  mit isolierter Windows-VM und überprüften Gegenproben über.
-- Gibt beim Auf- und Zuklappen eines lazy.nvim-Eintrags die Zustandsansage
-  ohne zusätzliche Buchstabenansage durch die verschobene Cursorspalte aus.
-- Öffnet in Aufgabe L4 die Quickfix-Liste bereits mit F3. Ein
-  Regressionstest prüft den Fokus auf den ersten Treffer.
-- Wartet in den geführten Python-Diagnosetests auf Ruff und Pyright. Die
-  Fixture überlässt Importwarnungen Ruff, sodass verspätete Pyright-Befunde
-  die Reihenfolge nach der Bereitschaftsmeldung nicht verändern.
-- Prüft geführte Suche, Ersetzung, LSP, Completion, Diagnosen und das
-  Lazy-Fenster über echte Neovim-Eingabe und authentifiziertes RPC. Prüft
-  Signatur- und Diagnosekontext ohne Cursorbewegung. Ergänzt Gegenproben für
-  unvollständige Ersetzung, veralteten Diagnosekontext und Lazy-Git-Prüfungen.
-  Korrigiert den Cursorweg über ein Dezimalargument in Aufgabe L2.
-- Führt die in den Windows-Prüfungen verwendete NVDA-API 2026.3.1 als zuletzt getestet im Manifest.
-- Benötigt Pull Requests für Änderungen an `main`, auch zur Releasevorbereitung.
-  Dokumentiert semantische Produktversionen, datierte Changelogs,
-  GitHub-Releaseentwürfe und die Store-Upgradebasis. Der Paketbuild erkennt
-  die neuen Überschriften und funktioniert mit leerem unveröffentlichtem
-  Abschnitt. Die PR-Vorlage verlangt ein Changelog zum gesamten Diff.
-- Verwendet SCons für den Add-on-Build und das Gettext-Template. Basismanifest
-  und Sprachmanifeste folgen der Vorlagenstruktur des NVDA-AddonTemplates.
-  Name und Beschreibung im Sprachmanifest stammen aus dem Gettext-Katalog.
-- Vereinheitlicht ZIP-Metadaten und die Zeilenenden gebündelter Python-Dateien,
-  damit Windows und Linux dieselben Paketdaten verarbeiten.
-- Prüft F12-Zuordnung, Editieren, Panes, Tabs, Fensterwechsel und
-  Wiederherstellung nach dem Beenden eines Editors auf einem aktiven
-  Windows-Gastdesktop mit den aktuellen und den Mindestversionen von NVDA
-  und Neovim. Die Windows-Einrichtung beschreibt die optionale
-  Visual-C++-Laufzeit für ein frisches System.
-- Begrenzt Verbindungsaufbau und Empfang im gemeinsamen Neovim-RPC-Client.
-  Ungültige RPC-Nachrichten lösen einen Disconnect aus. Controls werden erst
-  über den geprüften, registrierten Kanal gesendet.
-- Prüft den lokalen Python-Client gegen echtes Neovim einschließlich
-  Sitzungsanmeldung, vollständigem Zustand und Cursor-Routing.
-- Beendet den eigenen SSH-Prozess bei Protokollfehlern und beim Abbruch
-  während des Prozessstarts, bevor eine weitere Verbindung aufgebaut wird.
-- Richtet parallele Testläufe an den verfügbaren logischen Prozessoren aus.
-  Bis zu zwölf isolierte Blöcke verkürzen die Pakettests auf Rechnern mit
-  vielen Kernen. `-j` bleibt die Grenze pro Lauf.
-- Ermöglicht die lokale Windows-Entwicklung mit Git-Abgleich über `origin`.
-  `build.cmd` verwendet einen sauberen lokalen Branch. Die Python- und
-  Lua-Tests unterstützen native Windows-Pfade und Testprozesse. Der Windows-
-  Socketlauf prüft den lokalen TCP-Pfad. Unix-Sockets und PTY laufen unter Linux.
+## [1.0.0-beta.1] - 2026-11-30
 
-- Verwendet die aktuellen NVDA-Importpfade für Braille-Regionen und behält
-  den Rückgriff für NVDA 2026.1 bei. Das gebaute Add-on startet unter
-  NVDA 2026.3.1. Die Lua- und Windows-TCP-Tests verwenden Neovim 0.12.6.
-- Vereinheitlicht Add-on und Dokumentations-ZIP über einen isolierten
-  Buildkern. Der Windows-Build erkennt den offiziellen Pandoc 3.1.11.1
-  auch bei Windows-Zeilenenden. Der Linux-Releasebuild verwendet einen
-  sauberen, freigegebenen `main`-Stand. Der frühere Git-Ref-Abgleich war
-  Bestandteil des Linux-Entwicklungsworkflows. MessagePack 1.1.2 stellt
-  offizielle Binärpakete für Python 3.14 bereit.
-- Ersetzt den separaten Abgleich generierter und installierter Dokumentation
-  durch eine interne Layoutbibliothek und entfernt den ungenutzten Windows-
-  Helfer zum Hochladen von NVDA-Logs.
-- Repariert die Lazy-Praxistest-Vorbereitung auf gemeinsam genutzten oder
-  gemappten Repositorylaufwerken: Die isolierte Git-Konfiguration führt die
-  konkreten Fixture-Repositories statt eines Wildcards auf. Die Vorbereitung
-  bricht beim ersten fehlerhaften Werkzeug- oder Profiltest mit dem direkten
-  Grund ab. Vorhandene Pyright-Installationen werden anhand von Paket,
-  Serverdatei und echtem CLI-Aufruf erkannt und direkt über Node gestartet.
-  Die Vorbereitung lädt nur die für die Auswahl benötigten Plugins, startet
-  jeden Linter genau einmal und wertet dessen eigenen Diagnoseraum aus.
-  Der Zustand unterscheidet, welche ausgewählten Profile bereits erfolgreich
-  vorgeprüft wurden.
-  Konkrete Wiederverwendungs-, Aktualisierungs- und Providerfehler ersetzen
-  mehrdeutige Sammelmeldungen.
-- Beginnt nach der Beta-Vorabveröffentlichung 0.98.0 die Entwicklungslinie
-  0.99.0 mit Entwicklungsbuild 1.
-- Vereinfacht den Laufzeitzustand des Neovim-Plugins: Die öffentliche
-  Root-Fassade komponiert jetzt eindeutige Besitzer für Ereigniskanal,
-  Eingabe, Completion, Befehlszeile, UI-Prompts, Oil-Bestätigungen und
-  Kontextwechsel. Öffentliche RPC-/Adapterfunktionen und semantische
-  Ereignisse bleiben unverändert. Ein eigener Verhaltenstest belegt den
-  Fail-open-Kanalabbau; der Pakettest prüft identische getestete Module statt
-  interner Quelltextfragmente. Dieser installierbare Stand ist
-  Entwicklungsbuild 2.
-- Stabilisiert reale TUI-Regressionstests, indem eine gemeinsame Sendehilfe
-  ausstehende PTY-Ausgabe vor jedem physischen Tastenschritt leert. Damit
-  blockiert ein voller Test-Ausgabepuffer nicht mehr Neovims Eingabepolling.
-- Schließt die kritische Nachprüfung des Neovim-Plugin-Refactorings ab: Der
-  Ereigniskanal schützt nun auch ungültige Snapshots, Payload- und
-  Versandfehler. Eingabepräfixe bilden einen einzelnen
-  markierten Zustand, sodass gekoppelte `g`-Befehle nicht als unabhängige
-  Makro-, Register- oder Editbefehle fehlklassifiziert werden; Reconnects
-  verwerfen alte geplante Eingabeereignisse. Regressionstests decken diese
-  Übergänge, wiederholtes Setup und begrenzte PTY-Entleerung ab. Der Test-Runner
-  begrenzt außerdem jeden isolierten Job. Dieser installierbare Stand ist
-  Entwicklungsbuild 3.
-- Korrigiert die bei einer unabhängigen Lifecycle-Nachprüfung gefundenen
-  Restlücken: Jeder interne Publikationsfehler schließt jetzt auch den realen
-  RPC-Transport. Eine Verbindungsgeneration verwirft geplante UI-,
-  Befehlszeilen-, Kontext-, Diagnose- und Dateimanagerereignisse der alten
-  Verbindung; transiente Menü-, Prompt- und Controllerzustände werden vor dem
-  nächsten `fullState` still zurückgesetzt. Geplante UI-Abbauten können keine
-  neuere UI-Anbindung mehr entfernen. Der Runner beendet bei seinem Zeitlimit
-  die vollständige Prozessgruppe statt nur des direkten Testprozesses. Reale
-  RPC-, Reconnect-, Menülebenszyklus- und Kindprozess-Regressionstests decken
-  diese Grenzen ab. Dieser installierbare Stand ist Entwicklungsbuild 4.
-- Vereinfacht die Python-Laufzeit des NVDA-Add-ons nach einem vollständigen
-  Architekturaudit. Das Global Plugin ist von mehr als 3200 auf wenige Dutzend
-  Zeilen reduziert und verwaltet nur noch die Lebensdauer einer transaktional
-  aufgebauten Runtime.
-  Verbindungsworkflow, Terminalaktionen, Ereignislieferung, Präsentation und
-  zeitversetzte Arbeit haben eindeutige Besitzer; AppModule und
-  Braille-Adapter verwenden schmale öffentliche Verträge statt privater
-  Global-Plugin-Details. Ein einzelner Dispatcher serialisiert ausgehende
-  Steuerdaten, und ein begrenzter Hintergrundworker beendet Clients, ohne den
-  NVDA-Hauptthread auf Transportabschluss warten zu lassen. Architektur-,
-  Rollback-, Nebenläufigkeits- und Besitztests sichern diese Grenzen; die
-  Python-Stilprüfung erfasst nun auch sämtliche Add-on-Tests. Dieser erste
-  installierbare Stand des neuen Entwicklungszweigs ist Entwicklungsbuild 1.
-- Härtet den Python-Laufzeitumbau nach einer unabhängigen Seniorprüfung. Der
-  `ControlDispatcher` hält die Reihenfolge je Client ein, isoliert unabhängige
-  Clients mit einem festen Workerpool und lässt den lokalen RPC-Stopp einen
-  blockierten Socketversand unterbrechen. Der `ClientStopper` übernimmt jeden
-  angenommenen abgetrennten Client statt ihn bei voller Queue besitzlos zu
-  lassen. Auswahl- und Passwortdialoge verwenden NVDAs öffentliche modale
-  Lebensdauerverwaltung; veraltete Passwörter werden verworfen. Der Lifecycle
-  delegiert den vollständigen Verbindungsabbau an genau einen Workflow, während
-  die Zustandsmaschine temporär gemerkter Bindungen einen eigenen Controller
-  besitzt. Direkte Queue-, Reihenfolge-, Isolation-, Abbruch-, Dialog- und
-  Besitztests decken die neuen Grenzen ab. Dieser installierbare Stand ist
-  Entwicklungsbuild 2.
-- Verbessert die Rückfrage nach einer temporären F12-Tab-Zuordnung: `Ja` besitzt
-  wieder den Standardfokus. Ein neues Ankreuzfeld speichert die ausdrücklich
-  gewählte Antwort im aktiven NVDA-Konfigurationsprofil; die Einstellung
-  `Temporäre Terminalverbindungen` kann anschließend zwischen erneutem Fragen,
-  automatischem Merken und automatischem Nichtmerken wechseln. Profilwechsel,
-  `Ja`- und `Nein`-Entscheidungen, Abbruch, Dialogfokus und die dialogfreie
-  Wiederverwendung sind durch Pakettests abgedeckt. Dieser installierbare Stand
-  ist Entwicklungsbuild 3.
-- Behebt einen Fokusrennenfehler der F12-Merkabfrage. Die Autorisierung der
-  Dialogentscheidung und die einmalige Fokuswiederherstellung besitzen nun
-  getrennte Lebensdauern. Ein zwischenzeitlich verbrauchter Fokus-Rücksprung
-  verwirft ein späteres `Ja` nicht mehr; bis zur erneuten korrelierten
-  Vordergrundbestätigung bleiben Unterdrückung und strukturiertes Tippecho aus,
-  sodass andere Windows-Terminal-Fenster ihr natives Tippecho behalten.
-  Regressionstests decken mehrfachen Fokuswechsel bei geöffneter Frage ab. Der
-  praktische Lauf unter NVDA 2026.2beta10 deckte den Fehler auf und prüfte den
-  umgebenden Fokuspfad; das Manifest setzt die zuletzt getestete NVDA-Version
-  auf 2026.2. Der korrigierte Build benötigt noch den abschließenden manuellen
-  Wiederholungstest. Dieser installierbare Stand ist Entwicklungsbuild 1.
-- Verhindert falsche SSH-Wiederverbindungen nach dem Beenden der gebundenen
-  entfernten Neovim-Instanz. Eine weiterlaufende Bridge beantwortet
-  fokusbedingte Zustandsabfragen zwar weiterhin, doch ein `fullState` mit
-  `connection.neovim=disconnected` kann die Transportinstanz nicht mehr
-  authentifizieren. Damit lösen Fokuswechsel zwischen einem lokalen und dem
-  beendeten SSH-Pane keine wiederholten Verbindungs- und Trennungsklänge mehr
-  aus. Direkte Protokolltests decken wiederholte getrennte Zustandsabbilder,
-  den anfänglich getrennten Zustand und einen echten späteren Reconnect ab.
-  Der praktische Zwei-Pane-Test unter NVDA 2026.2beta10 deckte den Fehler auf;
-  der korrigierte Build benötigt noch den manuellen Wiederholungstest. Dieser
-  installierbare Stand ist Entwicklungsbuild 2.
-- Entfernt die fehleranfällige Rückfrage nach dem Merken einer neuen
-  F12-Zuordnung einschließlich Ankreuzfeld, Profilwert und Einstellung. Eine
-  erfolgreiche, noch exakt fokussierte Zuordnung wird jetzt automatisch nur
-  für die laufende NVDA-/Windows-Terminal-Sitzung gemerkt; der vorhandene
-  Vergessen-Befehl entfernt sie weiterhin vorzeitig. Derselbe WT-Pane bleibt
-  auch dann zugeordnet, wenn dessen UIA-Provider zwischen den unter
-  NVDA 2026.2beta10 beobachteten Runtime-ID-Formen wechselt. Diese
-  Normalisierung verlangt gemeinsam denselben Prozess, dasselbe Fensterhandle,
-  dieselbe freigegebene Klasse und dieselben Pane-Endkomponenten sowie NVDAs
-  positive UIA-Elementgleichheit; andere Panes bleiben getrennt. Direkte und
-  Paketregressionstests decken automatisches Merken, Fokusrennen, Aliaswechsel
-  und getrennte Panes ab. Der manuelle Wiederholungstest des korrigierten
-  Builds unter NVDA 2026.2beta10 bestätigte bei häufigen Wechseln zwischen
-  lokalem Pane, SSH-Pane und einem weiteren WT-Fenster stabile, getrennte
-  Bindungen, natives Tippecho außerhalb der aktiven Sitzung sowie das
-  Ausbleiben falscher Wiederverbindungen nach dem Ende von Remote-Neovim.
-  Dieser installierbare Stand ist Entwicklungsbuild 3.
-- Härtet nach der vollständigen Unit-Test-Nachprüfung die Protokollgrenzen.
-  Boolesche und negative Sequenzen oder Zeitstempel werden bereits in der
-  Nachrichtenhülle verworfen. Eine neue Transport-Sitzung beginnt ausschließlich
-  mit `fullState` und Sequenz 0; Resync akzeptiert weder alte Zustandsabbilder
-  noch fremde Sitzungen mit fortgesetzter Sequenz. Direkte Grenzwert- und
-  Negativtests prüfen außerdem MessagePack-Fragmentierung, Textspalten,
-  Cursor-Routing und das Entfernen flüchtiger Ergebnisfelder. Dieser erste
-  installierbare Stand des Test-Review-Zweigs ist Entwicklungsbuild 1.
-- Schließt die strukturellen Punkte der Unit-Test-Nachprüfung. Direkte Tests
-  prüfen die extrahierten NVDA-Runtime-Eigentümer ohne vollständige
-  `GlobalPlugin`-Konstruktion; redundante Paketfälle wurden entfernt, während
-  echte Kompositions-, Persistenz- und Fokusverträge erhalten bleiben.
-  Architekturregeln verwenden Syntaxbaum-Invarianten statt fragiler
-  Quelltexttreffer, Nebenläufigkeitstests Ereignisse statt kurzer
-  Wandzeitgrenzen. Mock- und echte TUI-Bridge-Tests sind dateibasiert getrennt,
-  der Runner zeigt Skip-Gründe und Warnungen, und vier gezielte Mutationen
-  belegen kritische Protokollverträge.
-- Korrigiert den eigenen GitHub-Actions-Job für Neovim-0.12-Tutor-Semantik
-  nach der Trennung der Mock- und Socket-Tests. Der Job ruft wieder den
-  vorhandenen echten TUI-Test mit seinem aktuellen Modul- und Klassennamen
-  auf, statt nach dem erfolgreichen Lua-Test an einem veralteten Importpfad
-  abzubrechen.
+### Geändert
+
+- F12 merkt sich die geprüfte Terminalzuordnung automatisch für die laufende
+  NVDA- und Windows-Terminal-Sitzung. Die frühere Rückfrage und die Einstellung
+  dazu entfallen. Der bestehende Befehl zum Vergessen löst die Zuordnung vorzeitig.
+  Ein Wechsel der Anbieter-ID desselben Panes erhält die Zuordnung.
+- Die NVDA-Integration verwendet die aktuellen Braille-APIs und behält den
+  Kompatibilitätspfad für NVDA 2026.1. Das Manifest führt 2026.3.1 als zuletzt
+  getestet auf und enthält die lokalisierten Änderungen seit dem GitHub-Release 0.98.0.
+- Die Laufzeiten von NVDA und Neovim trennen Verbindung, Eingabe, Ausgabe und
+  verzögerte Arbeit klar. Die öffentlichen Neovim-Ereignisse und -Operationen
+  bleiben kompatibel.
+
+### Behoben
+
+- Das Ende einer entfernten Neovim-Sitzung löst über eine noch laufende SSH-Bridge
+  keine wiederholten Verbindungsmeldungen mehr aus. Außerhalb der aktiven Sitzung
+  übernimmt NVDA wieder die native Terminalausgabe. Neuverbindungen verwerfen
+  veraltete Oberflächen-, Dialog- und Diagnoseereignisse.
+- RPC-Verbindungsaufbau, Lesevorgänge und Protokolldaten sind begrenzt.
+  Ungültige Nachrichten geben die Bedienung an NVDA und das Terminal zurück.
+  Nicht mehr benötigte SSH-Prozesse und ausstehende Arbeit werden beendet.
+- Lazy buchstabiert bei der Navigation kein zusätzliches Zeichen mehr, wenn
+  eine Neuzeichnung die Cursorspalte wiederherstellt. Die geführten Python-Tests
+  warten auf die vorgesehenen Ruff- und Pyright-Ergebnisse. Der geführte
+  Quickfix-Test fokussiert den ersten Treffer.
+
+### Build und Prüfung
+
+- Die Windows-Entwicklung verwendet einen sauberen lokalen Checkout.
+  Windows- und Linux-Builds teilen einen isolierten SCons-Build,
+  geprüfte NVDA-Manifestvorlagen und prüfsummengesichertes Pandoc für die
+  installierte Dokumentation.
+- Automatisierte Prüfungen decken Paketmetadaten, echte Neovim-Eingaben und
+  Transporte, Windows-Terminal-Zuordnung und Fokus sowie alle 18 geführten
+  Fälle in einem isolierten Windows-Gast ab. Sprache, Töne und Braille werden
+  an ihrer digitalen Ausgabe geprüft.
+- Nach dem Push eines annotierten Release-Tags baut GitHub Actions beide
+  Dateien und prüft ihren SHA-256 im unveröffentlichten Entwurf. Die
+  Veröffentlichung des Entwurfs erfordert eine eigene Freigabe.
 
 ## 0.98.0
 
@@ -451,3 +283,5 @@ und Testbuild-Einträge bis zum 5. August 2026.
   entfernte Neovim-Sitzungen.
 - Übernimmt Neovims externe UI erst nach authentifizierter Registrierung und
   gibt sie bei Fehlern fail-open an die native TUI zurück.
+
+[1.0.0-beta.1]: https://github.com/helmsaccess/neovim-access-link/releases/tag/v1.0.0-beta.1

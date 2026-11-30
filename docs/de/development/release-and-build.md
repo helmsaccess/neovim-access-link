@@ -6,26 +6,30 @@
 Versionsdaten. Sie enthält:
 
 - internen Add-on-Identifier und sichtbaren Produktnamen;
-- Autor, numerische Produktversion und Manifest-Update-Kanal;
+- Autor, numerische Manifestversion, optionale Vorabkennung und Update-Kanal;
 - branchlokale Entwicklungsbuildnummer;
-- Vergleichsversion des zuletzt im NVDA Add-on Store veröffentlichten Stands;
 - minimale und zuletzt getestete NVDA-Version;
 - Projektadresse, Standardhilfedatei und englisches Manifest-Changelog.
 - Quelladresse, Lizenzkennung und Lizenzadresse für den NVDA Add-on Store.
 
 `store_version()` liefert ausschließlich `MAJOR.MINOR.PATCH` für Manifest und
-NVDA Add-on Store. `artifact_version()` ergänzt bei Entwicklungsständen
+NVDA Add-on Store. `release_version()` ergänzt eine optionale Vorabkennung
+wie `-beta.1` für das Tag, den Release-Titel und die Release-Dateinamen.
+`artifact_version()` ergänzt bei Entwicklungsständen
 `-dev.N` sowie nach Möglichkeit Branch- und Commitmetadaten für Dateinamen,
 Diagnosebericht und gebündelte Komponenten. Das installierte Manifest wird
 beim Build aus diesen Werten und den passenden Changelogabschnitten erzeugt
 und nicht separat gepflegt. Das deutsche Lokalisierungsmanifest erhält
-dieselben Abschnitte aus dem deutschen Changelog. `manifest_changelog()` verbindet bei einem Release die Abschnitte nach
-`manifest_changelog_base_version` bis zur aktuellen Version. Die Basis im
-Store für den vorgesehenen Upgrade-Pfad prüfen. Bei stabilen Releases zählt
-die vorige stabile Store-Version, auch wenn eine neuere Beta existiert.
-Für den ersten stabilen Release die älteste veröffentlichte Version wählen,
-für die der vorgesehene Upgrade-Pfad gilt. Relevante Änderungen aus
-zwischenzeitlichen Betas und reinen GitHub-Releases einbeziehen.
+den entsprechenden Abschnitt aus dem deutschen Changelog. Bei Releases
+verwenden beide Manifeste nur den neuen Changelog-Abschnitt. GitHub Actions
+gleicht dessen Vorgänger in beiden Sprachen mit dem zuletzt veröffentlichten
+GitHub-Release ab. Maßgeblich ist der Veröffentlichungszeitpunkt.
+Vorabversionen zählen mit, Entwürfe bleiben unberücksichtigt.
+
+Der Store akzeptiert keine Vorabkennung als Versionsbestandteil. Verwendet
+eine Beta dort die numerische Version `1.0.0`, brauchen spätere
+Store-Builds eine neue numerische Version, auch bei anderen GitHub-Tags
+und Kanälen.
 
 ## Regeln für Version und Changelog
 
@@ -46,8 +50,7 @@ GitHub-Releases und Einträge im NVDA Store abgleichen.
 Relevante Änderungen im selben Stand in beide Changelogs unter
 `Unveröffentlicht` und `Unreleased` aufnehmen. Auswirkungen beschreiben und
 bei Bedarf nach Neu, Geändert, Veraltet, Entfernt, Behoben und Sicherheit
-gliedern. Zum Release die Änderungen seit dem vorigen Release derselben
-Linie unter `## [X.Y.Z] - YYYY-MM-DD` zusammenfassen, die Version mit ihrem
+gliedern. Zum Release die Änderungen seit dem zuletzt veröffentlichten GitHub-Release unter `## [<release_version>] - YYYY-MM-DD` zusammenfassen, die Version mit ihrem
 Tag verlinken und beide unveröffentlichten Abschnitte leeren. Ein leerer
 Abschnitt ergibt einen lokalisierten Hinweis in Entwicklungsmanifesten.
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
@@ -115,87 +118,58 @@ der versionierten Dateien werden vor und nach dem Build geprüft. Erst danach
 gelangen das Add-on und das Dokumentations-ZIP mit den erwarteten Namen nach
 `dist`. Für den Abgleich mit einem vorhandenen Repository dient `git fetch origin`.
 
-## Releasebuild auf Linux
+## Releasebuild auf Linux und GitHub-Workflow
 
-Der endgültige, später getaggte und auf GitHub veröffentlichte Stand wird im
-Linux-Checkout gebaut. Nach vollständiger Prüfung, der Freigabe der
-Release-Metadaten und dem Merge auf `main` wird ausgeführt:
+Der Release-Workflow probt den Linux-Build in Pull Requests, die neue
+Release-Metadaten und Release Notes vorbereiten. Der PR-Job hat Lesezugriff auf das Repository. Er rendert
+alle acht HTML-Dateien und packt beide Dateien mit demselben
+prüfsummengesicherten Pandoc und denselben festgelegten Python-Abhängigkeiten
+wie beim Releasebuild. Der Lauf legt ein Kandidatenpaket zur Prüfung ab.
+Ein sauberer Linux-Checkout kann denselben Build mit
+`python3 tools/build_release.py --check` proben.
 
-```bash
-python3 tools/build_release.py
-```
+1. Freigegebene Version, Vorabkennung, Kanal und
+   `development_build = None` in `buildVars.py` setzen. Die minimale
+   NVDA-API entspricht der unterstützten Untergrenze. Die zuletzt getestete
+   API richtet sich nach der tatsächlichen Prüfung. Beide Changelogs und
+   `.github/release-notes/<version>.md` im selben PR vorbereiten.
+2. Build, beide Manifeste, Dokumentation und Nachweise für die relevanten
+   Installations- und Upgrade-Pfade prüfen. Den PR nach Freigabe und
+   erfolgreichen Prüfungen zusammenführen. Den GitHub-`main`-Commit bestätigen.
+3. Nach eigener Freigabe ein annotiertes Tag `v<version>` auf dem Commit
+   setzen und pushen. Für diese Beta lautet das Tag `v1.0.0-beta.1`. Das
+   neue Tag startet den Workflow. Er verlangt eine exakte Übereinstimmung
+   mit der Quellversion und einen sauberen Tag-Checkout. Der Commit muss von
+   GitHub-`main` erreichbar sein.
+4. Der Workflow baut die beiden Dateien aus diesem Commit. Ein separater
+   Job mit Schreibzugriff lädt sie in einen Entwurf für das vorhandene Tag
+   und gleicht Namen und SHA-256 mit den bei GitHub gespeicherten Werten ab.
+   Beta- und Dev-Entwürfe sind als Vorabversion markiert und erscheinen
+   außerhalb von Latest. Ein neuer Versuch kann einen passenden Entwurf
+   ergänzen. Ein bereits öffentliches Release, abweichende Hinweise oder
+   Prüfsummen und unerwartete Dateien stoppen den Job.
+5. Entwurf, Release Notes, Kompatibilität, Prüfgrenzen und Prüfsummen des
+   Laufs kontrollieren. Den Entwurf erst nach eigener Freigabe veröffentlichen.
+   Öffentliche Downloadverweise auf die neue Version aktualisieren und die
+   öffentliche Veröffentlichung anschließend prüfen.
 
-Der parameterlose Befehl akzeptiert ausschließlich einen sauberen
-`main`-Worktree mit `development_build = None`. Er lädt den offiziellen
-Pandoc-3.1.11.1-Linux-Binärbuild in ein temporäres Verzeichnis, prüft dessen
-SHA-256 und verwendet wie der Windows-Einstiegspunkt eine temporäre
-Python-Umgebung mit den festgelegten Buildabhängigkeiten. Vor und nach dem
-Build werden Branch, Commit und versionierte Sauberkeit verglichen. Nur das
-Add-on und das Dokumentations-ZIP des unveränderten Stands gelangen nach
-`dist`; Pandoc, Umgebung und Zwischenprodukte werden anschließend entfernt.
-
-Im Windows-Worktree heißen die beiden Dateien
-`NeovimAccessLink-<artifact_version>.nvda-addon` und
-`neovim-access-link-<artifact_version>-documentation.zip`; bei einem
-Entwicklungsstand enthält `<artifact_version>` `-dev.N` sowie nach Möglichkeit
-Branch- und Commitmetadaten. Der Linux-Releasebuild verwendet dagegen die
-reine Produktversion, beispielsweise `NeovimAccessLink-0.99.0.nvda-addon`.
-
-Ein erfolgreicher Build verändert keine versionierte Datei. Lokale
-Windows-Entwicklungsartefakte aus `build.cmd` in isolierten NVDA-Profilen
-testen. Der Build-Zusatz unterscheidet Pakete und Diagnoseausgaben. NVDA
-sieht die numerische Manifestversion, daher benötigen Upgradetests
-unterschiedliche numerische Versionen.
-
-## Releasevorbereitung
-
-1. Den Release in einem GitHub-Pull-Request gegen `main` vorbereiten.
-   Freigegebene Version, Kanal, Store-Basis und `development_build = None`
-   in `buildVars.py` setzen. Die minimale NVDA-API entspricht der
-   Support-Untergrenze. Die zuletzt getestete API richtet sich nach
-   erfolgreichen Tests. Stabile Releases benötigen eine stabile NVDA-API.
-2. Beide Changelogs, die Release-Links im README und die deutschen und
-   englischen Status- und Kompatibilitätsseiten abschließen. Den PR nach
-   Freigabe und erfolgreichen erforderlichen Prüfungen zusammenführen.
-3. Aus sauberem Linux-`main` am gemergten Commit die vollständigen Tests
-   und `python3 tools/build_release.py` ausführen. Basis- und Lokalmanifeste
-   gegen das aktuelle NVDA AddonTemplate prüfen und beide Artefakte sowie
-   die relevanten Installations- und Upgrade-Pfade verifizieren.
-4. Nach Freigabe ein annotiertes Tag `vMAJOR.MINOR.PATCH` auf exakt dem
-   gebauten Commit setzen und dieses Tag pushen. Der Commit gelangt per
-   Pull Request auf GitHub-`main`. Vor dem Entwurf das entfernte Tag-Ziel
-   prüfen.
-
-Bei fehlgeschlagenen Prüfungen, fehlender Freigabe, einer bereits verwendeten
-Version oder Abweichungen zwischen Tag, Manifesten, Links und Dateien
-abbrechen. Veröffentlichte Tags und Dateien bleiben unveränderlich.
-Paketkorrekturen erhalten eine neue Version.
+Der parameterlose Befehl `python3 tools/build_release.py` bleibt für
+freigegebene Release-Metadaten auf einem sauberen Linux-`main` verfügbar.
+Er baut die Dateien in `dist`. Beide Modi prüfen den Checkout vor und nach
+dem Paketbau.
 
 ## GitHub und Add-on Store
 
-Nach Veröffentlichungsfreigabe einen Entwurf für das vorhandene Tag anlegen.
-Englische Hinweise aus dem Changelog seit dem vorigen GitHub-Release
-derselben Linie ableiten. Kompatibilität, Migration, Prüfgrenzen und
-Dokumentationslinks am Tag aufnehmen. Die Notizdatei liegt unter `../nal-aux/`.
+Das englische Format der vorigen Releases mit Highlights, Kompatibilität
+und Prüfung, Dokumentation und Downloads beibehalten. Die Dokumentation am
+Release-Tag verlinken. Paketkorrekturen erhalten eine neue Version.
+[GitHub-Release-Entwürfe und unveränderliche Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
-```bash
-gh release create "v<VERSION>" "dist/NeovimAccessLink-<VERSION>.nvda-addon" \
-  "dist/neovim-access-link-<VERSION>-documentation.zip" \
-  --repo helmsaccess/neovim-access-link --draft --verify-tag --fail-on-no-commits \
-  --title "Neovim Access Link <VERSION>" --notes-file "<RELEASE_NOTES_FILE>" <STATUS_FLAGS>
-```
-
-Vorschauen verwenden `--prerelease --latest=false`, die aktuelle stabile
-Linie `--latest` und ältere stabile Wartungsreleases `--latest=false`.
-Im Entwurf Tag-Ziel, Hinweise, Dateinamen und SHA-256 beider Downloads
-prüfen. Danach den öffentlichen Release kontrollieren. Als Repository-Schutz
-[unveränderliche Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
-nutzen.
-
-Die Store-Einreichung benötigt eine eigene Freigabe. Die direkte HTTPS-URL
-und den SHA-256 des geprüften veröffentlichten Add-ons verwenden. Den
-tatsächlichen Store-Eintrag bestätigen, bevor er als Basis dient.
-Experimentelle NVDA-API-Versionen erfordern im Store den Kanal Beta oder Dev.
+Der Maintainer reicht das Add-on manuell im Store ein. Dafür verwendet er
+die direkte HTTPS-URL und den SHA-256 des geprüften veröffentlichten Pakets.
+Die GitHub-Release-Notes und Manifest-Changelogs gehen immer vom vorigen
+GitHub-Release aus, auch wenn der Store Versionen übersprungen hat.
+Experimentelle NVDA-API-Versionen erfordern Beta oder Dev.
 [NVDA-Einreichungsregeln](https://github.com/nvaccess/addon-datastore/blob/master/docs/submitters/submissionGuide.md)
 
 ## Veröffentlichungsartefakte

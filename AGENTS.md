@@ -54,4 +54,5 @@
   Increment only for subsequent changed installable states. Use SemVer for product changes,
   keep the NVDA manifest version numeric, and curate both unreleased changelogs into dated
   sections at release. Follow the [version and release guide](docs/en/development/release-and-build.md)
-  for channel selection, Store upgrade notes, and explicitly authorized publication.
+  for channel selection, changelogs since the last published GitHub release, and explicitly
+  authorized publication.

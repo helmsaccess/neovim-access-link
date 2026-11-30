@@ -226,6 +226,7 @@ def jobs(workers: int) -> tuple[Job, ...]:
         "test_managed_clients.py",
         "test_numbered_choice.py",
         "test_repository_policy.py",
+        "test_release_draft.py",
         "test_runtime_scheduler.py",
         "test_service_registrar.py",
         "test_speech.py",

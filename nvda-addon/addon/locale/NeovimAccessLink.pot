@@ -119,7 +119,7 @@ msgid "Access Link will remove its installed Neovim plugin and, on Linux targets
 msgstr ""
 
 #. Translators: Add-on description shown by NVDA.
-#: buildVars.py:29
+#: buildVars.py:27
 msgid "Accessible Neovim integration for NVDA with structured speech, sound, and Braille feedback for editing, navigation, and spelling suggestions. Supports separate local Windows and remote SSH sessions across Windows Terminal windows, tabs, and panes."
 msgstr ""
 
@@ -912,7 +912,7 @@ msgid "Navigation"
 msgstr ""
 
 #. Translators: Add-on display name shown by NVDA.
-#: buildVars.py:27
+#: buildVars.py:25
 msgid "Neovim Access Link"
 msgstr ""
 

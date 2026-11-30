@@ -1140,18 +1140,19 @@ class BuiltAddonTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, expected):
                     validate_manifest(root / "manifest.ini")
 
-    def test_release_manifest_changelog_covers_store_updates_since_0_96_0(self) -> None:
+    def test_release_manifest_changelog_covers_only_the_current_github_release(self) -> None:
         with (
             mock.patch.object(buildVars, "product_version", "0.98.0"),
+            mock.patch.object(buildVars, "release_prerelease", None),
             mock.patch.object(buildVars, "development_build", None),
         ):
             self.assertIn(buildVars.store_version(), buildVars.manifest_changelog())
-            self.assertIn("0.97.0", buildVars.manifest_changelog())
+            self.assertNotIn("0.97.0\n\n", buildVars.manifest_changelog())
             self.assertNotIn("0.96.0", buildVars.manifest_changelog())
             self.assertIn("NVDA+Alt+N", buildVars.changelog())
             self.assertNotIn("HTTPS project URL", buildVars.changelog())
-            self.assertIn("HTTPS project URL", buildVars.manifest_changelog())
-            self.assertIn("HTTPS-Projektadresse", buildVars.manifest_changelog("de"))
+            self.assertNotIn("HTTPS project URL", buildVars.manifest_changelog())
+            self.assertNotIn("HTTPS-Projektadresse", buildVars.manifest_changelog("de"))
 
     def test_manifest_accepts_dated_release_headings_and_empty_development_sections(self) -> None:
         root = pathlib.Path(self.temporary.name) / "versioned-changelogs"
@@ -1160,16 +1161,17 @@ class BuiltAddonTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text(
                 f"# Changelog\n\n## {heading}\n\n"
-                f"## [1.0.0] - 2026-11-26\n\n- Final {language}\n\n"
+                f"## [5.4.0-beta.1] - 2026-11-26\n\n- Final {language}\n\n"
                 "## 0.100.0 (Beta)\n\n- Preview\n\n"
-                "## 0.98.0\n\n- Store baseline\n\n"
-                "[1.0.0]: https://example.invalid/releases/tag/v1.0.0\n",
+                "## 0.98.0\n\n- Earlier release\n\n"
+                "[5.4.0-beta.1]: https://example.invalid/releases/tag/v5.4.0-beta.1\n",
                 encoding="utf-8",
             )
         with (
             mock.patch.object(buildVars, "_ROOT", root),
-            mock.patch.object(buildVars, "product_version", "1.0.0"),
-            mock.patch.object(buildVars, "manifest_changelog_base_version", "0.98.0"),
+            mock.patch.object(buildVars, "product_version", "5.4.0"),
+            mock.patch.object(buildVars, "release_prerelease", "beta.1"),
+            mock.patch.object(buildVars, "release_channel", "beta"),
         ):
             with mock.patch.object(buildVars, "development_build", 1):
                 self.assertEqual(buildVars.manifest()["changelog"], "No unreleased changes listed.")
@@ -1181,12 +1183,14 @@ class BuiltAddonTests(unittest.TestCase):
                     self.assertEqual(buildVars.changelog(language), f"- Final {language}")
                     self.assertEqual(
                         buildVars.manifest_changelog(language),
-                        f"1.0.0\n\n- Final {language}\n\n0.100.0\n\n- Preview",
+                        f"5.4.0-beta.1\n\n- Final {language}",
                     )
-            self.assertEqual(buildVars._changelog_section("en", "0.98.0"), "- Store baseline")
+            self.assertEqual(buildVars._changelog_section("en", "0.98.0"), "- Earlier release")
+            self.assertEqual(buildVars.previous_changelog_version("en"), "0.100.0")
+            self.assertEqual(buildVars.previous_changelog_version("de"), "0.100.0")
 
     def test_product_version_requires_canonical_numeric_semver(self) -> None:
-        for version in ("01.0.0", "1.00.0", "1.0.01", "１.０.０", "1.0", "1.0.0-beta.1"):
+        for version in ("05.4.0", "5.04.0", "5.4.01", "５.４.０", "5.4", "5.4.0-beta.1"):
             with self.subTest(version=version), mock.patch.object(buildVars, "product_version", version):
                 with self.assertRaisesRegex(ValueError, "invalid product version"):
                     buildVars.manifest()
@@ -4175,7 +4179,8 @@ class BuiltAddonTests(unittest.TestCase):
         with mock.patch.object(buildVars, "development_build", 1):
             self.assertNotEqual(buildVars.store_version(), buildVars.artifact_version())
         with mock.patch.object(buildVars, "development_build", None):
-            self.assertEqual(buildVars.store_version(), buildVars.artifact_version())
+            self.assertEqual(buildVars.release_version(), buildVars.artifact_version())
+            self.assertEqual(buildVars.store_version(), buildVars.manifest()["version"])
 
     def test_linux_package_rejects_mismatched_claim_gestures(self) -> None:
         config_path = pathlib.Path(self.temporary.name) / "bad-linux-components.json"

@@ -66,14 +66,34 @@ def development_source_snapshot(root: Path) -> SourceSnapshot:
 	return _clean_source_snapshot(root, branch)
 
 
-def release_source_snapshot(root: Path) -> SourceSnapshot:
-	"""Return one clean main-branch release snapshot."""
+def release_source_snapshot(
+	root: Path, *, tag: str | None = None, check: bool = False,
+) -> SourceSnapshot:
+	"""Validate a rehearsal, a clean main branch, or a release tag on main."""
 	if buildVars.development_build is not None:
 		raise RuntimeError("Linux release assets require development_build = None")
-	branch = _run_git(root, "symbolic-ref", "--quiet", "--short", "HEAD")
-	if branch != "main":
-		raise RuntimeError(f"Linux release assets must be built from main, not {branch!r}")
-	return _clean_source_snapshot(root, branch)
+	if check:
+		return _clean_source_snapshot(root, "release-check")
+	if tag is None:
+		branch = _run_git(root, "symbolic-ref", "--quiet", "--short", "HEAD")
+		if branch != "main":
+			raise RuntimeError(f"Linux release assets must be built from main, not {branch!r}")
+		return _clean_source_snapshot(root, branch)
+
+	expected = f"v{buildVars.release_version()}"
+	if tag != expected:
+		raise RuntimeError(f"release tag must match the source version: expected {expected}")
+	ref = f"refs/tags/{tag}"
+	snapshot = _clean_source_snapshot(root, ref)
+	if _run_git(root, "cat-file", "-t", ref) != "tag":
+		raise RuntimeError("release tags must be annotated")
+	if _run_git(root, "rev-parse", "--verify", f"{ref}^{{commit}}") != snapshot.commit:
+		raise RuntimeError("the checkout does not match the release tag")
+	try:
+		_run_git(root, "merge-base", "--is-ancestor", snapshot.commit, "refs/remotes/origin/main")
+	except RuntimeError as error:
+		raise RuntimeError("the tagged commit must be reachable from GitHub main") from error
+	return snapshot
 
 
 def expected_artifact_names() -> frozenset[str]:

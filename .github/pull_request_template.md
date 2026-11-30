@@ -18,7 +18,7 @@ What problem does this solve, and what changes? Link the related issue when avai
 ## Review focus
 
 <!-- Note compatibility changes, migration steps, risks, or test gaps.
-     For a release PR, include the version, channel, and Store upgrade baseline. -->
+     For a release PR, include the version, channel, and previous published GitHub release. -->
 
 ## Contribution terms
 

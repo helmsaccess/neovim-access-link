@@ -7,13 +7,11 @@ import subprocess
 from pathlib import Path
 
 
-product_version = "0.99.0"
-# Set to ``None`` only for a user-approved release artifact.
-development_build: int | None = 7
+product_version = "1.0.0"
+release_prerelease: str | None = "beta.1"
+# Set to ``None`` for an approved release candidate. Publication is separately authorized.
+development_build: int | None = None
 release_channel = "beta"
-# Store upgrade baseline for the intended channel. For a stable release,
-# confirm the previous stable Store version before preparing the release.
-manifest_changelog_base_version = "0.96.0"
 
 
 def _(message: str) -> str:
@@ -51,17 +49,29 @@ _EMPTY_DEVELOPMENT_CHANGELOG = {
     "en": "No unreleased changes listed.",
 }
 _PRODUCT_VERSION = r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}"
+_PRERELEASE = r"(?:alpha|beta|rc)\.[1-9][0-9]*"
+_RELEASE_VERSION = rf"{_PRODUCT_VERSION}(?:-{_PRERELEASE})?"
 _RELEASE_HEADING = re.compile(
-    rf"##\s+(?:\[({_PRODUCT_VERSION})\][ \t]+-[ \t]+[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}"
+    rf"##\s+(?:\[({_RELEASE_VERSION})\][ \t]+-[ \t]+[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}"
     rf"(?:[ \t]+\[YANKED\])?|({_PRODUCT_VERSION})(?:\s+\([^)]*\))?)\s*"
 )
-_VERSION_LINK = re.compile(rf"\s{{0,3}}\[(?:{_PRODUCT_VERSION}|Unreleased|Unveröffentlicht)\]:\s+.*")
+_VERSION_LINK = re.compile(rf"\s{{0,3}}\[(?:{_RELEASE_VERSION}|Unreleased|Unveröffentlicht)\]:\s+.*")
 
 
 def store_version() -> str:
     """Return the normal numeric product version exposed to the NVDA Store."""
     _version_tuple(product_version)
     return product_version
+
+
+def release_version() -> str:
+    """Return the public release identifier used by Git tags and assets."""
+    version = store_version()
+    if release_prerelease is None:
+        return version
+    if release_channel == "stable" or re.fullmatch(_PRERELEASE, release_prerelease) is None:
+        raise ValueError(f"invalid pre-release identifier for {release_channel}: {release_prerelease!r}")
+    return f"{version}-{release_prerelease}"
 
 
 def _git_value(*arguments: str) -> str:
@@ -93,7 +103,7 @@ def development_version(*, include_metadata: bool = True) -> str:
 
 def artifact_version() -> str:
     """Return the unique traceable version for packages and diagnostics."""
-    return store_version() if development_build is None else development_version()
+    return release_version() if development_build is None else development_version()
 
 
 def product_slug() -> str:
@@ -143,7 +153,7 @@ def changelog(language: str = "en") -> str:
     heading = (
         _CHANGELOG_HEADINGS[language]
         if development_build is not None
-        else product_version
+        else release_version()
     )
     return _changelog_section(language, heading)
 
@@ -154,32 +164,26 @@ def _version_tuple(value: str) -> tuple[int, int, int]:
     return tuple(int(part) for part in value.split("."))
 
 
-def manifest_changelog(language: str = "en") -> str:
-    """Return changes since the version currently published in the Add-on Store."""
-    if development_build is not None:
-        return changelog(language)
-    base = _version_tuple(manifest_changelog_base_version)
-    current = _version_tuple(store_version())
-    if base >= current:
-        raise ValueError("manifest changelog base must precede the release version")
+def previous_changelog_version(language: str) -> str | None:
+    """Return the release immediately preceding the candidate in the changelog."""
     path = _ROOT / "docs" / language / "development" / "changelog.md"
-    headings = (
+    versions = [
         version
         for line in path.read_text(encoding="utf-8").splitlines()
         if (version := _release_heading_version(line)) is not None
-    )
-    versions = [
-        heading
-        for heading in headings
-        if base < _version_tuple(heading) <= current
     ]
-    if store_version() not in versions:
-        raise ValueError(f"missing {store_version()!r} release section in {path}")
-    return "\n\n".join(
-        f"{version}\n\n{_changelog_section(language, version)}"
-        for version in versions
-    )
+    current = release_version()
+    if not versions or versions[0] != current or versions.count(current) != 1:
+        raise ValueError(f"{path} must start its release history with {current!r} exactly once")
+    return versions[1] if len(versions) > 1 else None
 
+
+def manifest_changelog(language: str = "en") -> str:
+    """Return only the current entry, covering changes since the last GitHub release."""
+    entry = changelog(language)
+    if development_build is not None:
+        return entry
+    return f"{release_version()}\n\n{entry}"
 
 def manifest() -> dict[str, str]:
     """Return all scalar fields required by an NVDA add-on manifest."""
