@@ -18,8 +18,8 @@ the same accessible workflow.
 Install the Neovim components from the add-on in NVDA.
 
 See the 1.0.0 Beta 1 changes in the
-[English changelog](docs/en/development/changelog.md#100-beta1---2026-11-30)
-or [German changelog](docs/de/development/changelog.md#100-beta1---2026-11-30).
+[English changelog](docs/en/development/changelog.md#100-beta1---2026-12-01)
+or [German changelog](docs/de/development/changelog.md#100-beta1---2026-12-01).
 
 ## What it helps with
 

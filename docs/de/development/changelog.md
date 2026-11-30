@@ -6,12 +6,7 @@ und Testbuild-Einträge bis zum 5. August 2026.
 
 ## Unveröffentlicht
 
-### Entwicklung
-
-- Die geführte Windows-Suite unterstützt Hyper-V mit einem Gastprotokoll
-  über PowerShell Direct und PCM-Aufnahmen über VB-CABLE im Gast.
-
-## [1.0.0-beta.1] - 2026-11-30
+## [1.0.0-beta.1] - 2026-12-01
 
 ### Geändert
 
@@ -42,6 +37,8 @@ und Testbuild-Einträge bis zum 5. August 2026.
 
 ### Build und Prüfung
 
+- Die geführte Windows-Suite unterstützt Hyper-V mit einem Gastprotokoll
+  über PowerShell Direct und PCM-Aufnahmen über VB-CABLE im Gast.
 - Die Windows-Entwicklung verwendet einen sauberen lokalen Checkout.
   Windows- und Linux-Builds teilen einen isolierten SCons-Build,
   geprüfte NVDA-Manifestvorlagen und prüfsummengesichertes Pandoc für die

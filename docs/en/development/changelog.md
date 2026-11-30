@@ -6,12 +6,7 @@ test-build entries through August 5, 2026.
 
 ## Unreleased
 
-### Development
-
-- The guided Windows suite accepts a Hyper-V lab with a PowerShell Direct
-  test ledger and in-guest PCM capture from VB-CABLE.
-
-## [1.0.0-beta.1] - 2026-11-30
+## [1.0.0-beta.1] - 2026-12-01
 
 ### Changed
 
@@ -39,6 +34,8 @@ test-build entries through August 5, 2026.
 
 ### Build and verification
 
+- The guided Windows suite accepts a Hyper-V lab with a PowerShell Direct
+  test ledger and in-guest PCM capture from VB-CABLE.
 - Windows development uses a clean local checkout. Windows and Linux builds
   share an isolated SCons pipeline, validated NVDA manifest templates and
   checksum-verified Pandoc for installed documentation.
