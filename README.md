@@ -94,7 +94,7 @@ Automated tests cover additional editor behavior. The
 [feature matrix](docs/en/development/accessibility.md) distinguishes automated
 coverage from practical NVDA testing.
 
-## Multiple Windows Terminal sessions
+## The Windows Terminal party trick
 
 Windows Terminal can contain multiple windows, tabs, and horizontally or
 vertically split panes. Each pane is effectively its own terminal. Neovim
