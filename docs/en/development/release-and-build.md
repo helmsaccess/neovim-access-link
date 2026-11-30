@@ -121,8 +121,8 @@ retains a candidate artifact for review. A clean Linux checkout can rehearse
 the same build with `python3 tools/build_release.py --check`.
 
 1. Set the approved version, pre-release identifier, channel, and `development_build = None` in `buildVars.py`. Use the supported
-   minimum NVDA API and the last API actually verified. Prepare both
-   changelogs and `.github/release-notes/<version>.md` in the same PR.
+   minimum NVDA API and the last API actually verified. Update both direct README download links
+   to the versioned assets. Prepare both changelogs and `.github/release-notes/<version>.md` in the same PR.
 2. Review the build, both manifests, documentation and evidence for the
    applicable install and upgrade paths. Merge after approval and passing
    checks. Confirm the resulting GitHub `main` commit.
@@ -138,8 +138,7 @@ the same build with `python3 tools/build_release.py --check`.
    release, mismatched notes or asset, or unexpected file stops the job.
 5. Review the draft, its notes, compatibility and verification limits, and
    the run's checksums. Publish the draft only after separate authorization.
-   Update public download references for the new version and verify the
-   public release afterward.
+   After publication, verify the release and the direct README download links.
 
 A local, parameterless `python3 tools/build_release.py` remains available on
 clean Linux `main` for approved release metadata. It builds files in `dist`.

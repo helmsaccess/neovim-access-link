@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import buildVars
+from tools import distribution_build
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -52,6 +53,12 @@ def main() -> int:
             raise ValueError(f"Release notes heading does not match {version}")
         if previous_en and f"[Changes since {previous_en}]" not in body:
             raise ValueError(f"Release notes must link to the changes since {previous_en}")
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        download = f"{buildVars.addon_info['url']}/releases/download/v{version}"
+        for asset in sorted(distribution_build.expected_artifact_names()):
+            if f"]({download}/{asset})" not in readme:
+                raise ValueError(f"README is missing the direct download for {asset}")
 
         print(f"version={version}")
         previous_tag = f"v{previous_en}" if previous_en else ""

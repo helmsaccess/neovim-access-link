@@ -10,12 +10,12 @@ The result is focused editor feedback through speech, sounds, and advanced
 Braille display support. Local Neovim on Windows and Neovim over SSH can use
 the same accessible workflow.
 
-## Download
+## Download 1.0.0 Beta 1
 
-Open [GitHub releases and downloads](https://github.com/helmsaccess/neovim-access-link/releases)
-and choose the `.nvda-addon` file under the release's **Assets**. The same
-release offers a German and English documentation ZIP. Install the bundled
-Neovim components from the add-on in NVDA.
+- [Download Neovim Access Link for NVDA](https://github.com/helmsaccess/neovim-access-link/releases/download/v1.0.0-beta.1/NeovimAccessLink-1.0.0-beta.1.nvda-addon)
+- [Download German and English documentation](https://github.com/helmsaccess/neovim-access-link/releases/download/v1.0.0-beta.1/neovim-access-link-1.0.0-beta.1-documentation.zip)
+
+Install the Neovim components from the add-on in NVDA.
 
 See the 1.0.0 Beta 1 changes in the
 [English changelog](docs/en/development/changelog.md#100-beta1---2026-11-30)
@@ -126,7 +126,7 @@ Follow the [English Quick Guide](docs/en/manual/quick-guide.md) or
 [German Quick Guide](docs/de/manual/quick-guide.md) for the exact accessible
 steps.
 
-From a clean local Windows branch, run `build.cmd` with current Python 3
+From a clean local Windows development branch, run `build.cmd` with current Python 3
 and Git Bash available. The build uses Pandoc 3.1.11.1 and pinned Python
 dependencies, and places the matching add-on and documentation ZIP in `dist`.
 See [development setup](docs/en/development/getting-started.md) for the test

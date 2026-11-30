@@ -131,7 +131,8 @@ Ein sauberer Linux-Checkout kann denselben Build mit
 1. Freigegebene Version, Vorabkennung, Kanal und
    `development_build = None` in `buildVars.py` setzen. Die minimale
    NVDA-API entspricht der unterstützten Untergrenze. Die zuletzt getestete
-   API richtet sich nach der tatsächlichen Prüfung. Beide Changelogs und
+   API richtet sich nach der tatsächlichen Prüfung. Beide direkten README-
+   Downloadlinks auf die versionierten Dateien setzen. Beide Changelogs und
    `.github/release-notes/<version>.md` im selben PR vorbereiten.
 2. Build, beide Manifeste, Dokumentation und Nachweise für die relevanten
    Installations- und Upgrade-Pfade prüfen. Den PR nach Freigabe und
@@ -150,8 +151,8 @@ Ein sauberer Linux-Checkout kann denselben Build mit
    Prüfsummen und unerwartete Dateien stoppen den Job.
 5. Entwurf, Release Notes, Kompatibilität, Prüfgrenzen und Prüfsummen des
    Laufs kontrollieren. Den Entwurf erst nach eigener Freigabe veröffentlichen.
-   Öffentliche Downloadverweise auf die neue Version aktualisieren und die
-   öffentliche Veröffentlichung anschließend prüfen.
+   Anschließend den öffentlichen Release und beide direkten README-Downloadlinks
+   prüfen.
 
 Der parameterlose Befehl `python3 tools/build_release.py` bleibt für
 freigegebene Release-Metadaten auf einem sauberen Linux-`main` verfügbar.
