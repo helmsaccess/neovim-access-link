@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 import buildVars
 from tools import distribution_build, release_metadata
@@ -19,6 +21,22 @@ def _gh(*args: str) -> str:
 
 def _releases() -> list[list[dict]]:
     return json.loads(_gh("api", "--paginate", "--slurp", "repos/{owner}/{repo}/releases?per_page=100"))
+
+
+def _upload_asset(release: dict, path: Path) -> None:
+    endpoint = f"https://uploads.github.com/repos/{os.environ['GH_REPO']}/releases/{release['id']}/assets"
+    if release["upload_url"] != endpoint + "{?name,label}":
+        raise ValueError("GitHub returned an unexpected release asset upload URL")
+    request = Request(
+        f"{endpoint}?{urlencode({'name': path.name})}",
+        data=path.read_bytes(),
+        headers={"Accept": "application/vnd.github+json", "Content-Type": "application/zip"},
+        method="POST",
+    )
+    request.add_unredirected_header("Authorization", f"Bearer {os.environ['GH_TOKEN']}")
+    with urlopen(request, timeout=120) as response:
+        if response.status != 201:
+            raise ValueError(f"GitHub did not accept the draft asset: {path.name}")
 
 
 def _verified_assets(release: dict, expected: dict[str, str]) -> set[str]:
@@ -73,25 +91,24 @@ def stage_draft(directory: Path, *, tag: str, tag_object: str, previous_tag: str
     pages = _releases()
     release_metadata.verify_previous_release(pages, tag, previous_tag)
     matches = [release for page in pages for release in page if release["tag_name"] == tag]
-    if not matches:
-        _gh(
-            "release", "create", tag, "--draft", "--verify-tag", "--latest=false",
-            f"--prerelease={str(prerelease).lower()}", "--title", title, "--notes-file", str(notes),
-        )
-        pages = _releases()
-        release_metadata.verify_previous_release(pages, tag, previous_tag)
-        matches = [release for page in pages for release in page if release["tag_name"] == tag]
-    if len(matches) != 1:
-        raise ValueError(f"Expected exactly one GitHub draft for {tag}")
-
-    route = f"repos/{{owner}}/{{repo}}/releases/{matches[0]['id']}"
-    release = json.loads(_gh("api", route))
+    release_path = "repos/{owner}/{repo}/releases"
+    if len(matches) > 1:
+        raise ValueError(f"Expected at most one GitHub draft for {tag}")
+    if matches:
+        release = json.loads(_gh("api", f"{release_path}/{matches[0]['id']}"))
+    else:
+        # A newly created draft may not appear in the repository release list yet.
+        release = json.loads(_gh(
+            "api", "--method", "POST", release_path, "-f", f"tag_name={tag}",
+            "-F", "draft=true", "-F", f"prerelease={str(prerelease).lower()}",
+            "-f", "make_latest=false", "-f", f"name={title}", "-f", f"body={body}",
+        ))
     _check_draft(release, tag=tag, title=title, prerelease=prerelease, body=body)
     uploaded = _verified_assets(release, expected)
     for name in sorted(expected.keys() - uploaded):
-        _gh("release", "upload", tag, str(directory / name))
+        _upload_asset(release, directory / name)
 
-    release = json.loads(_gh("api", route))
+    release = json.loads(_gh("api", f"{release_path}/{release['id']}"))
     _check_draft(release, tag=tag, title=title, prerelease=prerelease, body=body)
     if _verified_assets(release, expected) != expected.keys():
         raise ValueError("GitHub does not report both verified draft assets")

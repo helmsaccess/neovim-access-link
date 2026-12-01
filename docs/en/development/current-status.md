@@ -1,14 +1,15 @@
 # Current status
 
-Status date: November 30, 2026. The source tree prepares 1.0.0 Beta 1.
-`buildVars.py` derives the version identifier from the development build
-number, branch, and commit and sets the manifest update channel to beta.
-The latest published pre-release is 0.98.0.
+Status date: December 1, 2026. The latest published pre-release is 1.0.0 Beta 1.
+`buildVars.py` derives the version identifier from the development build number,
+branch, and commit when development builds are enabled, and sets the manifest update
+channel from the release channel.
 
 Changes enter `main` through pull requests. The
 [version and release guide](release-and-build.md) defines the release checks,
 dated bilingual changelogs and separate GitHub and Store publication steps.
 Pull requests include an English changelog covering the full diff.
+The tag workflow uploads and verifies both archives using the draft's GitHub release ID.
 
 This page is the compact snapshot of implemented and verified behavior. See
 [architecture](architecture.md) and the [feature matrix](accessibility.md) for

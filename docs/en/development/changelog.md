@@ -6,6 +6,11 @@ test-build entries through August 5, 2026.
 
 ## Unreleased
 
+### Fixed
+
+- The tagged release workflow uses the ID returned when GitHub creates the draft to upload
+  both archives and verify their SHA-256 digests, even if the draft is missing from the release list.
+
 ## [1.0.0-beta.1] - 2026-12-01
 
 ### Changed

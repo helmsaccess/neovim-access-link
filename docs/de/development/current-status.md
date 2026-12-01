@@ -1,15 +1,17 @@
 # Aktueller Status
 
-Stand: 30. November 2026. Der Quellstand bereitet 1.0.0 Beta 1 vor.
-`buildVars.py` erzeugt die Versionskennung aus Entwicklungsbuildnummer,
-Branch und Commit und setzt den Manifest-Update-Kanal auf Beta. Der zuletzt
-veröffentlichte Pre-Release ist 0.98.0.
+Stand: 1. Dezember 2026. Der zuletzt veröffentlichte Pre-Release ist 1.0.0 Beta 1.
+`buildVars.py` erzeugt die Versionskennung bei aktivierten Entwicklungsbuilds aus
+Entwicklungsbuildnummer, Branch und Commit und setzt den Manifest-Update-Kanal
+anhand des Veröffentlichungskanals.
 
 Änderungen gelangen per Pull Request nach `main`. Der
 [Versions- und Releaseleitfaden](release-and-build.md) regelt die
 Releaseprüfungen, datierte zweisprachige Changelogs und die getrennte
 Veröffentlichung auf GitHub und im Store.
 Pull Requests enthalten ein englisches Changelog zum gesamten Diff.
+Der Tag-Workflow verwendet die GitHub-Release-ID des Entwurfs, um beide Archive
+hochzuladen und zu prüfen.
 
 Diese Seite ist die kompakte Momentaufnahme des implementierten und geprüften
 Stands. [Architektur](architecture.md) und

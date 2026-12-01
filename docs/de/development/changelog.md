@@ -6,6 +6,12 @@ und Testbuild-Einträge bis zum 5. August 2026.
 
 ## Unveröffentlicht
 
+### Behoben
+
+- Der Tag-Workflow lädt beide Archive anhand der ID hoch, die GitHub beim Anlegen des
+  Entwurfs liefert, und prüft ihre SHA-256-Prüfsummen, selbst wenn der Entwurf noch in
+  der Release-Liste fehlt.
+
 ## [1.0.0-beta.1] - 2026-12-01
 
 ### Geändert
